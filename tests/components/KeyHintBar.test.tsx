@@ -15,6 +15,12 @@ describe("KeyHintBar", () => {
     expect(hints).toContain("Tab:ペイン");
     expect(hints).toContain("+:mkdir");
     expect(hints).toContain("C-x C-f:新規ファイル");
+    // ブックマーク一覧は, 既定では `C-x r l` (`b` は割り当てていない)
+    expect(hints).toContain("C-x r l:ブックマーク");
+    expect(hints).not.toContain("b:ブックマーク");
+    // コピーは `c` (`C` は確認つきのコピー)
+    expect(hints).toContain("c:コピー");
+    expect(hints).not.toContain("C:コピー");
     expect(hints.every((h) => h !== null && h.trim() === h)).toBe(true);
     expect(new Set(hints).size).toBe(hints.length);
     expect(container.querySelector(".key-hint-bar")).not.toBeNull();
@@ -60,7 +66,7 @@ describe("KeyHintBar", () => {
       "data-mode",
       "list",
     );
-    expect(screen.getByText("C:コピー")).toBeInTheDocument();
+    expect(screen.getByText("c:コピー")).toBeInTheDocument();
     expect(screen.queryByText("T/Esc:戻る")).not.toBeInTheDocument();
   });
 });

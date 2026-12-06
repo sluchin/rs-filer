@@ -1391,7 +1391,7 @@ describe("App (分岐の網羅)", () => {
     // ツリーを閉じると, 元の案内に戻る.
     await user.keyboard("T");
     expect(bar()).toHaveAttribute("data-mode", "list");
-    expect(bar()).toHaveTextContent("C:コピー");
+    expect(bar()).toHaveTextContent("c:コピー");
   });
 
   it("正常系: T でペインの一覧がツリー表示になり, ディレクトリの後ろにファイルが並び, もう一方のペインは残ること", async () => {
