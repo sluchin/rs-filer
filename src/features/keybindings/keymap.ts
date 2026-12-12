@@ -122,7 +122,6 @@ export const DEFAULT_BINDINGS: Record<string, Command> = {
   "C-x D r": "historyList",
   "C-x C-r": "recentFiles",
   "M-x": "palette",
-  ":": "palette",
   "?": "help",
   h: "help",
   "!": "externalCommand",

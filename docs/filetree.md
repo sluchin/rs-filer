@@ -94,7 +94,7 @@ src/
 │   │   │   ├── useUserKeymap.ts        # 設定ファイルによるキーマップ上書きの読み込み
 │   │   │   └── useCommandDispatcher.ts # キー・コマンドパレットから解決したコマンドを, 各機能のフックへ振り分ける
 │   │   └── components/
-│   │       ├── CommandPalette.tsx      # M-x / : コマンドパレット (ミニバッファ, 候補一覧は表示しない)
+│   │       ├── CommandPalette.tsx      # M-x コマンドパレット (ミニバッファ, 候補一覧は表示しない)
 │   │       └── HelpDialog.tsx          # ? / :help のコマンド一覧 (キー割り当て・説明)
 │   │
 │   ├── bookmarks/                      # ブックマーク・お気に入りディレクトリ

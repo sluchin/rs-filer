@@ -4342,21 +4342,6 @@ describe("App (ヘルプ)", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("正常系: : でパレットが開き, help と入力して実行するとコマンド一覧が開くこと", async () => {
-    mockHome();
-    const user = await renderLoaded();
-
-    await user.keyboard(":");
-    expect(
-      screen.getByRole("dialog", { name: "コマンドの実行" }),
-    ).toBeInTheDocument();
-    await user.keyboard("help{Enter}");
-
-    expect(
-      screen.getByRole("dialog", { name: "コマンド一覧" }),
-    ).toBeInTheDocument();
-  });
-
   it("正常系: ユーザーのキーマップ設定で上書きされた割り当ても, 一覧に反映されること", async () => {
     mockHome((cmd) =>
       cmd === "load_keymap"
