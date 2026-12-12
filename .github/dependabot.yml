@@ -45,6 +45,10 @@ updates:
   - package-ecosystem: "github-actions"
     directories:
       - "/"
+    ignore:
+      # dtolnay/rust-toolchain の版は, Rust の版そのもの (ci.yml の coverage ジョブで固定している).
+      # 存在しない版 (1.120.0 など) に上げて失敗するので, 手で更新する.
+      - dependency-name: "dtolnay/rust-toolchain"
     schedule:
       interval: "weekly"
     commit-message:
