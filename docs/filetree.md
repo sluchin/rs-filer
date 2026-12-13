@@ -33,6 +33,7 @@ src/
 │   ├── Dialog.tsx                      # 確認ダイアログ (上書き確認・削除確認等)
 │   ├── ContextMenu.tsx                 # 右クリックメニュー (フルパス・名前のコピー)
 │   ├── Modal.tsx                       # 汎用モーダル枠
+│   ├── AboutDialog.tsx                 # 「〜について」のダイアログ (名前、バージョン、ライセンス、リポジトリ)
 │   ├── OperationLogDialog.tsx          # 操作ログの表示
 │   ├── KeyHintBar.tsx                  # 画面下部のキー操作案内
 │   └── StatusBar.tsx                   # ステータスバー (カーソル位置の名前・ディスク空き容量・エラー表示)
@@ -122,12 +123,14 @@ src/
 │   ├── useHistoryNav.ts                # ミニバッファの入力履歴参照
 │   ├── useNotice.ts                    # 完了通知の一定時間表示
 │   ├── useOperationLog.ts              # 操作ログの保持
+│   ├── useAboutMenu.ts                 # メニューの「〜について」の通知を受けて、名前とバージョンを渡す
 │   ├── useDialogs.ts                   # ダイアログ・パレット・メニューの開閉と, ペインの表示の差し替え (プレビュー・詳細・一覧・ツリー)
 │   ├── useDebouncedValue.ts            # 値が止まるまで待つ (カーソルを動かしている間, プレビュー・詳細を取得しない)
 │   └── useStableCallback.ts            # 描き直しても変わらない関数 (memo した子へ渡すハンドラー)
 │
 ├── services/                           # Tauriの `invoke` / イベントリスナー ラッパー
-│   └── tauriApi.ts                     # Rust側コマンド呼び出しの型安全ラッパー
+│   ├── tauriApi.ts                     # Rust側コマンド呼び出しの型安全ラッパー
+│   └── about.ts                        # アプリの名前とバージョンの取得、メニューの「〜について」の通知の受け取り
 │
 ├── bindings.ts                         # tauri-specta が Rust のコマンドから作る型と呼び出し (手で編集しない)
 │
@@ -149,6 +152,7 @@ src/
 src-tauri/src/
 ├── main.rs                             # エントリーポイント (`tauri::Builder` 起動)
 ├── lib.rs                              # モジュール登録と Tauri `.invoke_handler()` 設定 (`specta_builder`)
+├── menu.rs                             # ネイティブのメニューバー (ヘルプ > 「〜について」)。選ぶと、イベント `menu-about` をフロントエンドへ送る
 ├── error.rs                            # アプリケーション共通のエラー定義 (thiserror, Result型ラッパー)
 ├── state.rs                            # アプリケーション状態保持 (タスクキャンセルトークン, 設定等)
 │
@@ -185,6 +189,7 @@ src-tauri/src/
 ```text
 tests/
 ├── components/
+│   ├── AboutDialog.test.tsx
 │   ├── ContextMenu.test.tsx
 │   ├── KeyHintBar.test.tsx
 │   └── StatusBar.test.tsx
@@ -245,9 +250,11 @@ tests/
 │   ├── useHistoryNav.test.ts
 │   ├── useNotice.test.ts
 │   ├── useScrollToEnd.test.tsx
+│   ├── useAboutMenu.test.ts
 │   ├── useSettings.test.ts
 │   └── useStableCallback.test.ts
 ├── services/
+│   ├── about.test.ts
 │   └── logForwarder.test.ts
 ├── utils/
 │   ├── fileKind.test.ts
@@ -268,6 +275,7 @@ src-tauri/tests/
 └── unit/                               # 単体テスト (`src/` と同じ構成で `test_<ソースのファイル名>.rs`. 対象のソースに `#[path]` で子モジュールとして組み込む)
     ├── test_lib.rs
     ├── test_logging.rs
+    ├── test_menu.rs
     ├── test_window_state.rs
     └── commands/
         ├── test_archive.rs

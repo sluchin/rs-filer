@@ -763,3 +763,19 @@ body,
   background: var(--cursor-active);
   color: #ffffff;
 }
+
+.about {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.about dt {
+  color: #666;
+}
+
+.about dd {
+  margin: 0;
+  user-select: text;
+}

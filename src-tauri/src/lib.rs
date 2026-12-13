@@ -7,6 +7,8 @@
 pub mod commands;
 /// 標準エラー出力とログファイルへのログ出力を設定するモジュール.
 pub mod logging;
+/// ネイティブのメニューバー (ヘルプ > 「〜について」) を作るモジュール.
+pub mod menu;
 /// ウィンドウの大きさ・位置・最大化の状態を保存して復元するモジュール.
 pub mod window_state;
 
@@ -88,6 +90,8 @@ pub fn run() {
     logging::init_logging();
     let specta = specta_builder();
     tauri::Builder::default()
+        .menu(menu::build)
+        .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
         .manage(commands::TransferState::default())
         .manage(commands::StatsState::default())
         .setup(|app| {

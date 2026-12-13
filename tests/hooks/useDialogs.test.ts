@@ -64,6 +64,13 @@ describe("useDialogs", () => {
     expect(result.current.isBlocking("right")).toBe(true);
     act(() => result.current.closeLog());
 
+    act(() => result.current.openAbout({ name: "rsfiler", version: "1.2.3" }));
+    expect(result.current.about).toEqual({ name: "rsfiler", version: "1.2.3" });
+    expect(result.current.isBlocking("right")).toBe(true);
+    act(() => result.current.closeAbout());
+    expect(result.current.about).toBeNull();
+    expect(result.current.isBlocking("right")).toBe(false);
+
     act(() => result.current.openHelp());
     expect(result.current.isBlocking("right")).toBe(true);
     act(() => result.current.closeHelp());

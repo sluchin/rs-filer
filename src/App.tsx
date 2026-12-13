@@ -10,6 +10,7 @@ import BookmarkPane from "./features/bookmarks/components/BookmarkPane";
 import HistoryPane from "./features/explorer/components/HistoryPane";
 import { useBookmarks } from "./features/bookmarks/hooks/useBookmarks";
 import { useFavorites } from "./features/favorites/hooks/useFavorites";
+import AboutDialog from "./components/AboutDialog";
 import OperationLogDialog from "./components/OperationLogDialog";
 import KeyHintBar from "./components/KeyHintBar";
 import StatusBar from "./components/StatusBar";
@@ -42,6 +43,7 @@ import { useNotice } from "./hooks/useNotice";
 import { useHistoryNav } from "./hooks/useHistoryNav";
 import { useOperationLog } from "./hooks/useOperationLog";
 import { useSettings } from "./hooks/useSettings";
+import { useAboutMenu } from "./hooks/useAboutMenu";
 import { useDialogs } from "./hooks/useDialogs";
 import { useStableCallback } from "./hooks/useStableCallback";
 import OperationDialog from "./features/operations/components/OperationDialog";
@@ -93,6 +95,7 @@ export default function App(): ReactElement {
     right: null,
   });
   const dialogs = useDialogs();
+  useAboutMenu(dialogs.openAbout);
   const {
     bookmarkPanes,
     historyPanes,
@@ -771,6 +774,9 @@ export default function App(): ReactElement {
           onCancel={transfer.cancel}
           onBackground={transfer.sendToBackground}
         />
+      )}
+      {dialogs.about !== null && (
+        <AboutDialog info={dialogs.about} onClose={dialogs.closeAbout} />
       )}
       {dialogs.logOpen && (
         <OperationLogDialog

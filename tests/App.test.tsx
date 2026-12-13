@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import App from "@/App";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 // @tauri-apps/api/core の invoke コマンドをモック
 vi.mock("@tauri-apps/api/core", () => ({
@@ -3441,6 +3442,41 @@ describe("App (コピー・移動・削除の実行)", () => {
     await waitFor(() =>
       expect(paneOf("left").getByText("in.txt")).toBeInTheDocument(),
     );
+  });
+});
+
+describe("App (「〜について」)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  /** メニューの「〜について」が選ばれたことにする (登録された受け取りを呼ぶ). */
+  const chooseAbout = async (): Promise<void> => {
+    const call = vi
+      .mocked(listen)
+      .mock.calls.find(([event]) => event === "menu-about");
+    expect(call).toBeDefined();
+    await act(async () => (call?.[1] as (e: unknown) => void)({}));
+  };
+
+  it("正常系: メニューの「〜について」で, 名前とバージョンのダイアログが開き, Esc で閉じること", async () => {
+    mockHome();
+    const user = await renderLoaded();
+    await chooseAbout();
+    const dialog = screen.getByRole("dialog", { name: "rsfiler について" });
+    expect(within(dialog).getByText("0.0.0")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("正常系: ダイアログを開いているあいだは, 一覧のキー操作を受け付けないこと", async () => {
+    mockHome();
+    const user = await renderLoaded();
+    await chooseAbout();
+    await user.keyboard("L");
+    expect(
+      screen.queryByRole("dialog", { name: "操作ログ" }),
+    ).not.toBeInTheDocument();
   });
 });
 

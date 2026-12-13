@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CopyTarget } from "../features/explorer/copyText";
 import type { PaneId } from "../features/explorer/types";
+import type { AppInfo } from "../services/about";
 import type { PanelActions } from "../features/keybindings/hooks/useCommandDispatcher";
 
 /**
@@ -67,6 +68,7 @@ export function useDialogs() {
   const [favoritePanes, setFavoritePanes] = useState<PaneFlags>(NO_PANES);
   const [treePanes, setTreePanes] = useState<PaneFlags>(NO_PANES);
   const [logOpen, setLogOpen] = useState(false);
+  const [about, setAbout] = useState<AppInfo | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [previewOn, setPreviewOn] = useState(false);
   const [infoOn, setInfoOn] = useState(false);
@@ -126,6 +128,10 @@ export function useDialogs() {
       /** 指定したペインの, ツリー表示を閉じる. */
       closeTree: (pane: PaneId) =>
         setTreePanes((p) => ({ ...p, [pane]: false })),
+      /** 「〜について」のダイアログを開く. */
+      openAbout: (info: AppInfo) => setAbout(info),
+      /** 「〜について」のダイアログを閉じる. */
+      closeAbout: () => setAbout(null),
       /** 操作ログを閉じる. */
       closeLog: () => setLogOpen(false),
       /** ヘルプを閉じる. */
@@ -163,6 +169,7 @@ export function useDialogs() {
     favoritePanes[activePane] ||
     treePanes[activePane] ||
     logOpen ||
+    about !== null ||
     paletteOpen ||
     helpOpen ||
     copyMenu !== null;
@@ -184,6 +191,7 @@ export function useDialogs() {
     favoritePanes,
     treePanes,
     logOpen,
+    about,
     helpOpen,
     previewOn,
     infoOn,
