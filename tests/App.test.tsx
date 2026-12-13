@@ -10,7 +10,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import App from "@/App";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 
 // @tauri-apps/api/core の invoke コマンドをモック
 vi.mock("@tauri-apps/api/core", () => ({
@@ -23,6 +22,12 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 const mockedInvoke = vi.mocked(invoke);
+
+// このウィンドウへの通知の受け取り (メニューバー (macOS) の「〜について」).
+const windowListen = vi.hoisted(() => vi.fn(async () => () => {}));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ listen: windowListen }),
+}));
 
 /** 指定したペインの親ディレクトリの行 (`..`) を返す. */
 const parentRow = (pane: "left" | "right"): HTMLElement =>
@@ -3452,9 +3457,9 @@ describe("App (「〜について」)", () => {
 
   /** メニューの「〜について」が選ばれたことにする (登録された受け取りを呼ぶ). */
   const chooseAbout = async (): Promise<void> => {
-    const call = vi
-      .mocked(listen)
-      .mock.calls.find(([event]) => event === "menu-about");
+    const call = (windowListen.mock.calls as unknown[][]).find(
+      ([event]) => event === "menu-about",
+    );
     expect(call).toBeDefined();
     await act(async () => (call?.[1] as (e: unknown) => void)({}));
   };
@@ -3467,6 +3472,48 @@ describe("App (「〜について」)", () => {
     expect(within(dialog).getByText("0.0.0")).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("正常系: 「≡」のメニューの「rsfiler について」で, ダイアログが開くこと", async () => {
+    mockHome();
+    const user = await renderLoaded();
+    await user.click(screen.getByRole("button", { name: "メニュー" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "rsfiler について" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "rsfiler について" }),
+    ).toBeInTheDocument();
+  });
+
+  it("正常系: 「≡」のメニューの「新しいタブ」で, タブが増えること", async () => {
+    mockHome();
+    const user = await renderLoaded();
+    const before = screen.getAllByRole("tab").length;
+    await user.click(screen.getByRole("button", { name: "メニュー" }));
+    await user.click(screen.getByRole("menuitem", { name: "新しいタブ" }));
+    expect(screen.getAllByRole("tab")).toHaveLength(before + 1);
+  });
+
+  it("正常系: 「≡」のメニューの「新しいウィンドウ」で, new_window を呼ぶこと。失敗しても, 画面は使えること", async () => {
+    mockHome();
+    const user = await renderLoaded();
+    await user.click(screen.getByRole("button", { name: "メニュー" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "新しいウィンドウ" }),
+    );
+    expect(mockedInvoke).toHaveBeenCalledWith("new_window");
+
+    mockHome((cmd) =>
+      cmd === "new_window" ? Promise.reject("denied") : undefined,
+    );
+    await user.click(screen.getByRole("button", { name: "メニュー" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "新しいウィンドウ" }),
+    );
+    expect(
+      screen.getByRole("region", { name: "left pane" }),
+    ).toBeInTheDocument();
   });
 
   it("正常系: ダイアログを開いているあいだは, 一覧のキー操作を受け付けないこと", async () => {

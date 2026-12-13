@@ -6,6 +6,7 @@
 /// 呼べるのは, `capabilities/default.json` で許可したコマンドだけです (書き忘れると, 実行時に拒否される).
 /// `test_lib.rs` の `test_capabilities_allow_every_command` で, 漏れが無いことを確かめます.
 const COMMANDS: &[&str] = &[
+    "new_window",
     "read_directory",
     "dirs_have_entries",
     "search_directory",

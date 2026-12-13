@@ -1,4 +1,4 @@
-//! ネイティブのメニューバー (ヘルプ > 「〜について」) を作るモジュール.
+//! ネイティブのメニューバーを作るモジュール (macOS のみ).
 //!
 //! 「〜について」を選ぶと, バックエンドが [`ABOUT_EVENT`] をフロントエンドへ送る.
 //! 名前とバージョンなどは, フロントエンドのダイアログが出す.
@@ -22,10 +22,10 @@ pub fn about_label(name: &str) -> String {
     format!("{name} について")
 }
 
-/// メニューバーを作る.
+/// メニューバーを作る (macOS のみ).
 ///
-/// macOS では, アプリのメニュー (「〜について」, 隠す, 終了) だけを作る. それ以外の OS では,
-/// 「ヘルプ」のメニューに「〜について」を入れる. 編集のメニューは作らない (キー操作を横取りしないため).
+/// アプリのメニュー (「〜について」, 隠す, 終了) だけを作る. 編集のメニューは作らない (キー操作を横取りしないため).
+/// macOS 以外の OS には, メニューバーを置かない. 画面の「≡」ボタンから開く.
 ///
 /// # Arguments
 ///
@@ -34,17 +34,13 @@ pub fn about_label(name: &str) -> String {
 /// # Returns
 ///
 /// 作ったメニュー.
-// メニューは Tauri のランタイムが要るので, cargo test では検証できない.
-#[cfg(not(tarpaulin_include))]
+// メニューは Tauri のランタイムが要り, macOS だけで使うので, cargo test では検証できない.
+#[cfg(all(target_os = "macos", not(tarpaulin_include)))]
 pub fn build<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<tauri::menu::Menu<R>> {
-    #[cfg(target_os = "macos")]
-    use tauri::menu::PredefinedMenuItem;
-    use tauri::menu::{Menu, MenuItem, Submenu};
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 
     let name = app.package_info().name.clone();
     let about = MenuItem::with_id(app, ABOUT_ID, about_label(&name), true, None::<&str>)?;
-
-    #[cfg(target_os = "macos")]
     let submenu = Submenu::with_items(
         app,
         &name,
@@ -59,25 +55,31 @@ pub fn build<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<taur
             &PredefinedMenuItem::quit(app, None)?,
         ],
     )?;
-    #[cfg(not(target_os = "macos"))]
-    let submenu = Submenu::with_items(app, "ヘルプ", true, &[&about])?;
-
     Menu::with_items(app, &[&submenu])
 }
 
-/// メニューの項目が選ばれたときの処理. 「〜について」なら, フロントエンドへ通知する.
+/// メニューの項目が選ばれたときの処理 (macOS のみ). 「〜について」なら, フォーカスのあるウィンドウへ通知する.
 ///
 /// # Arguments
 ///
 /// * `app` - アプリのハンドル.
 /// * `id` - 選ばれた項目の ID.
-// イベントの送信は Tauri のランタイムが要るので, cargo test では検証できない.
-#[cfg(not(tarpaulin_include))]
+// イベントの送信は Tauri のランタイムが要り, macOS だけで使うので, cargo test では検証できない.
+#[cfg(all(target_os = "macos", not(tarpaulin_include)))]
 pub fn on_event<R: tauri::Runtime>(app: &tauri::AppHandle<R>, id: &str) {
-    use tauri::Emitter;
+    use tauri::{Emitter, Manager};
 
     if id == ABOUT_ID {
-        if let Err(e) = app.emit(ABOUT_EVENT, ()) {
+        // ウィンドウが複数あっても, 選んだ (フォーカスのある) ウィンドウだけに知らせる.
+        let target = app
+            .webview_windows()
+            .into_values()
+            .find(|window| window.is_focused().unwrap_or(false))
+            .map_or_else(
+                || crate::commands::window::MAIN_LABEL.to_string(),
+                |window| window.label().to_string(),
+            );
+        if let Err(e) = app.emit_to(target, ABOUT_EVENT, ()) {
             log::error!("failed to emit the about event: {e}");
         }
     }

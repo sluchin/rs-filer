@@ -475,6 +475,15 @@ export async function saveOperationLog(entries: LogRecord[]): Promise<void> {
 }
 
 /**
+ * 新しいウィンドウを開きます. 大きさなどは, 最初のウィンドウと同じです.
+ *
+ * @returns 開いたら解決する Promise. 失敗した場合は, エラーの文字列で拒否する.
+ */
+export async function newWindow(): Promise<void> {
+  await commands.newWindow();
+}
+
+/**
  * フロントエンドのログメッセージを, バックエンドのログ (標準エラー出力とログファイル) へ転送します.
  *
  * @param entries - ログ (古い順). まとめて 1 回で送る.

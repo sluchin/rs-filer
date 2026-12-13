@@ -6,7 +6,9 @@ const { getName, getVersion, listen } = vi.hoisted(() => ({
   listen: vi.fn(),
 }));
 vi.mock("@tauri-apps/api/app", () => ({ getName, getVersion }));
-vi.mock("@tauri-apps/api/event", () => ({ listen }));
+vi.mock("@tauri-apps/api/window", () => ({
+  getCurrentWindow: () => ({ listen }),
+}));
 
 import { getAppInfo, onAboutRequested } from "@/services/about";
 
@@ -24,7 +26,7 @@ describe("about", () => {
     });
   });
 
-  it("正常系: onAboutRequested は, menu-about のイベントで, 引数なしで呼ぶ", async () => {
+  it("正常系: onAboutRequested は, このウィンドウの menu-about のイベントで, 引数なしで呼ぶ", async () => {
     const unlisten = vi.fn();
     listen.mockResolvedValue(unlisten);
     const handler = vi.fn();

@@ -33,6 +33,7 @@ src/
 │   ├── Dialog.tsx                      # 確認ダイアログ (上書き確認・削除確認等)
 │   ├── ContextMenu.tsx                 # 右クリックメニュー (フルパス・名前のコピー)
 │   ├── Modal.tsx                       # 汎用モーダル枠
+│   ├── AppMenu.tsx                     # タブ列の右端の「≡」ボタンと、アプリのメニュー (新しいタブ、新しいウィンドウ、〜について)
 │   ├── AboutDialog.tsx                 # 「〜について」のダイアログ (名前、バージョン、ライセンス、リポジトリ)
 │   ├── OperationLogDialog.tsx          # 操作ログの表示
 │   ├── KeyHintBar.tsx                  # 画面下部のキー操作案内
@@ -152,7 +153,7 @@ src/
 src-tauri/src/
 ├── main.rs                             # エントリーポイント (`tauri::Builder` 起動)
 ├── lib.rs                              # モジュール登録と Tauri `.invoke_handler()` 設定 (`specta_builder`)
-├── menu.rs                             # ネイティブのメニューバー (ヘルプ > 「〜について」)。選ぶと、イベント `menu-about` をフロントエンドへ送る
+├── menu.rs                             # ネイティブのメニューバー (macOS のみ。「〜について」)。選ぶと、イベント `menu-about` を、フォーカスのあるウィンドウへ送る
 ├── error.rs                            # アプリケーション共通のエラー定義 (thiserror, Result型ラッパー)
 ├── state.rs                            # アプリケーション状態保持 (タスクキャンセルトークン, 設定等)
 │
@@ -171,7 +172,8 @@ src-tauri/src/
 │   ├── history.rs                      # ディレクトリの移動履歴の保存と読み込み (history.json)
 │   ├── recent.rs                       # 最近開いたファイルの保存と読み込み (recent_files.json. 既定 300 件)
 │   ├── oplog.rs                        # 操作ログの保存と読み込み (operation_log.json. 30 日分)
-│   └── app.rs                          # 終了 (quit_app)
+│   ├── app.rs                          # 終了 (quit_app)
+│   └── window.rs                       # 新しいウィンドウを開く (new_window)
 │
 └── core/                               # ドメインロジック (OS依存処理・最適化実装)
     ├── mod.rs
@@ -190,6 +192,7 @@ src-tauri/src/
 tests/
 ├── components/
 │   ├── AboutDialog.test.tsx
+│   ├── AppMenu.test.tsx
 │   ├── ContextMenu.test.tsx
 │   ├── KeyHintBar.test.tsx
 │   └── StatusBar.test.tsx
@@ -289,5 +292,6 @@ src-tauri/tests/
         ├── test_open.rs
         ├── test_ops.rs
         ├── test_preview.rs
-        └── test_transfer.rs
+        ├── test_transfer.rs
+        └── test_window.rs
 ```

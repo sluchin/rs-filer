@@ -41,6 +41,8 @@ pub mod preview;
 pub mod recent;
 /// コピー・移動・削除を, 進捗の通知と中断に対応して実行するコマンド.
 pub mod transfer;
+/// 新しいウィンドウを開くコマンド.
+pub mod window;
 
 pub use app::quit_app;
 pub use archive::{extract_archive, extract_archive_to};

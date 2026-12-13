@@ -1,5 +1,6 @@
 import { getName, getVersion } from "@tauri-apps/api/app";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 
 /** メニューの「〜について」を選んだときに, バックエンドが送るイベント (`menu::ABOUT_EVENT`). */
 const EVENT_ABOUT = "menu-about";
@@ -23,11 +24,12 @@ export async function getAppInfo(): Promise<AppInfo> {
 }
 
 /**
- * メニューの「〜について」が選ばれたときの通知を受け取ります.
+ * メニューバー (macOS) の「〜について」が選ばれたときの通知を受け取ります.
  *
  * @param handler - 選ばれたときに呼ぶ関数.
  * @returns 受け取りをやめる関数.
  */
 export function onAboutRequested(handler: () => void): Promise<UnlistenFn> {
-  return listen(EVENT_ABOUT, () => handler());
+  // このウィンドウに向けた通知だけを受け取る (ほかのウィンドウの「〜について」では, 開かない).
+  return getCurrentWindow().listen(EVENT_ABOUT, () => handler());
 }

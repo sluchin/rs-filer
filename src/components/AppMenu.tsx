@@ -1,0 +1,75 @@
+import { useRef, useState, type ReactElement } from "react";
+import ContextMenu from "./ContextMenu";
+import { APP_NAME } from "./AboutDialog";
+
+/**
+ * AppMenu コンポーネントのプロパティ.
+ */
+interface AppMenuProps {
+  /** 「新しいタブ」を選んだときのハンドラー. */
+  onNewTab: () => void;
+  /** 「新しいウィンドウ」を選んだときのハンドラー. */
+  onNewWindow: () => void;
+  /** 「〜について」を選んだときのハンドラー. */
+  onAbout: () => void;
+}
+
+/**
+ * タブ列の右端に置く, 「≡」のボタンと, アプリのメニュー.
+ *
+ * メニューには, 新しいタブ, 新しいウィンドウ, 「〜について」を出す.
+ * ボタンの下に開く (画面の右端からはみ出さないよう, メニューが位置を直す).
+ * 開いているときに, もう一度ボタンを押すと閉じる.
+ *
+ * @param props - コンポーネントのプロパティ.
+ * @returns ボタンと, 開いているメニューのReact要素.
+ */
+export default function AppMenu({
+  onNewTab,
+  onNewWindow,
+  onAbout,
+}: AppMenuProps): ReactElement {
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // メニューを開いている位置 (ボタンの左下). null なら閉じている.
+  const [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+
+  const toggle = (): void => {
+    if (anchor !== null) {
+      setAnchor(null);
+      return;
+    }
+    const rect = (
+      buttonRef.current as HTMLButtonElement
+    ).getBoundingClientRect();
+    setAnchor({ x: rect.left, y: rect.bottom });
+  };
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        className="app-menu-button"
+        aria-label="メニュー"
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        onClick={toggle}
+      >
+        ≡
+      </button>
+      {anchor !== null && (
+        <ContextMenu
+          x={anchor.x}
+          y={anchor.y}
+          ignoreRef={buttonRef}
+          items={[
+            { label: "新しいタブ", onSelect: onNewTab },
+            { label: "新しいウィンドウ", onSelect: onNewWindow },
+            { label: `${APP_NAME} について`, onSelect: onAbout },
+          ]}
+          onClose={() => setAnchor(null)}
+        />
+      )}
+    </>
+  );
+}

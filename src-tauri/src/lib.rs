@@ -7,7 +7,7 @@
 pub mod commands;
 /// 標準エラー出力とログファイルへのログ出力を設定するモジュール.
 pub mod logging;
-/// ネイティブのメニューバー (ヘルプ > 「〜について」) を作るモジュール.
+/// ネイティブのメニューバーを作るモジュール (macOS のみ).
 pub mod menu;
 /// ウィンドウの大きさ・位置・最大化の状態を保存して復元するモジュール.
 pub mod window_state;
@@ -36,6 +36,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::ops::rename_item,
             commands::archive::extract_archive,
             commands::app::quit_app,
+            commands::window::new_window::<tauri::Wry>,
             commands::config::load_keymap,
             commands::config::load_config,
             commands::config::save_config,
@@ -89,9 +90,14 @@ pub fn run() {
     window_state::prefer_x11();
     logging::init_logging();
     let specta = specta_builder();
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // メニューバーは, macOS だけに置く (アプリのメニューが標準の場所). ほかの OS では, 画面の「≡」から開く.
+    #[cfg(target_os = "macos")]
+    let builder = builder
         .menu(menu::build)
-        .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()))
+        .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()));
+    builder
+        .manage(commands::window::WindowCounter::default())
         .manage(commands::TransferState::default())
         .manage(commands::StatsState::default())
         .setup(|app| {

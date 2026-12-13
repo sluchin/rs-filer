@@ -25,6 +25,30 @@ function renderMenu(x = 10, y = 20) {
   return { first, second, onClose };
 }
 
+describe("ContextMenu の ignoreRef", () => {
+  it("正常系: ignoreRef の中を押しても閉じず, そのほかの外を押すと閉じること", () => {
+    const onClose = vi.fn();
+    const ref = { current: null as HTMLElement | null };
+    render(
+      <div>
+        <button ref={(el) => void (ref.current = el)}>opener</button>
+        <button>outside</button>
+        <ContextMenu
+          x={0}
+          y={0}
+          ignoreRef={ref}
+          items={[{ label: "first", onSelect: vi.fn() }]}
+          onClose={onClose}
+        />
+      </div>,
+    );
+    fireEvent.mouseDown(screen.getByText("opener"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.mouseDown(screen.getByText("outside"));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
 /** 選んでいる項目の文字列を返す. */
 const selectedLabel = (): string | null =>
   screen

@@ -180,6 +180,21 @@ export const commands = {
 	 */
 	quitApp: () => __TAURI_INVOKE<void>("quit_app"),
 	/**
+	 *  新しいウィンドウを開きます. 大きさなどは, 最初のウィンドウと同じ設定 (`tauri.conf.json`) です.
+	 * 
+	 *  ウィンドウの作成は, 同期のコマンドの中では行えない (Windows で止まることがある) ので, 非同期にしています.
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `app` - アプリケーションのハンドル.
+	 *  * `counter` - ウィンドウの名前の番号.
+	 * 
+	 *  # Returns
+	 * 
+	 *  成功した場合は [`Ok`]. 設定が無いか, 作成に失敗した場合は, 理由の文字列.
+	 */
+	newWindow: () => __TAURI_INVOKE<null>("new_window"),
+	/**
 	 *  ユーザーのキーマップ設定を読み込みます.
 	 * 
 	 *  # Returns

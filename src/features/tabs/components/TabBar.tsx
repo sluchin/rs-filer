@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import ContextMenu from "../../../components/ContextMenu";
 import FileIcon from "../../explorer/components/FileIcon";
 import type { TabInfo } from "../hooks/useTabs";
@@ -21,6 +27,8 @@ interface TabBarProps {
   onReorder: (from: number, to: number) => void;
   /** 追加ボタンを押したときのハンドラー. */
   onNew: () => void;
+  /** タブ列の右端に置くもの (アプリのメニューのボタン). */
+  trailing?: ReactNode;
 }
 
 /** ドラッグと見なす, マウスの動き (px). これより小さい動きは, クリックとして扱う. */
@@ -43,6 +51,7 @@ export default function TabBar({
   onCloseOthers,
   onReorder,
   onNew,
+  trailing,
 }: TabBarProps): ReactElement {
   // 右クリックで開いたメニュー (どのタブのものかと, 位置)
   const [menu, setMenu] = useState<{
@@ -199,6 +208,7 @@ export default function TabBar({
       >
         +
       </button>
+      {trailing !== undefined && <div className="tab-trailing">{trailing}</div>}
       {menu && (
         <ContextMenu
           x={menu.x}

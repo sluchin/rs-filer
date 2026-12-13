@@ -2,6 +2,8 @@ import type { ReactElement } from "react";
 import type { AppInfo } from "../services/about";
 import Modal from "./Modal";
 
+/** アプリの名前 (メニューの「〜について」の項目に出す). */
+export const APP_NAME = "rsfiler";
 /** ライセンスの名前 (`src-tauri/Cargo.toml` の `license`). */
 export const LICENSE = "GPL-3.0-or-later";
 /** ソースコードのリポジトリ. */

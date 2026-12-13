@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type ReactElement,
+  type RefObject,
 } from "react";
 
 /**
@@ -26,6 +27,8 @@ interface ContextMenuProps {
   y: number;
   /** 項目. */
   items: ContextMenuItem[];
+  /** この要素の中を押したときは, メニューの外を押したことにしない (メニューを開いたボタン自身が, 開閉を切り替えるため). */
+  ignoreRef?: RefObject<HTMLElement | null>;
   /** 閉じる要求 (項目を選んだ, `Esc`, メニューの外のクリック) のハンドラー. */
   onClose: () => void;
 }
@@ -43,6 +46,7 @@ export default function ContextMenu({
   x,
   y,
   items,
+  ignoreRef,
   onClose,
 }: ContextMenuProps): ReactElement {
   const ref = useRef<HTMLUListElement>(null);
@@ -79,9 +83,10 @@ export default function ContextMenu({
       }
     };
     const handleMouseDown = (e: MouseEvent): void => {
-      if (!ref.current?.contains(e.target as Node)) {
-        onClose();
-      }
+      const target = e.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (ignoreRef?.current?.contains(target)) return;
+      onClose();
     };
     window.addEventListener("keydown", handleKeyDown, true);
     window.addEventListener("mousedown", handleMouseDown, true);
@@ -89,7 +94,7 @@ export default function ContextMenu({
       window.removeEventListener("keydown", handleKeyDown, true);
       window.removeEventListener("mousedown", handleMouseDown, true);
     };
-  }, [items, selected, onClose]);
+  }, [items, selected, onClose, ignoreRef]);
 
   return (
     <ul

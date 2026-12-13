@@ -11,6 +11,7 @@ import HistoryPane from "./features/explorer/components/HistoryPane";
 import { useBookmarks } from "./features/bookmarks/hooks/useBookmarks";
 import { useFavorites } from "./features/favorites/hooks/useFavorites";
 import AboutDialog from "./components/AboutDialog";
+import AppMenu from "./components/AppMenu";
 import OperationLogDialog from "./components/OperationLogDialog";
 import KeyHintBar from "./components/KeyHintBar";
 import StatusBar from "./components/StatusBar";
@@ -34,7 +35,7 @@ import { useKeymap } from "./features/keybindings/useKeymap";
 import BackgroundTaskBar from "./features/operations/components/BackgroundTaskBar";
 import TaskProgressModal from "./features/operations/components/TaskProgressModal";
 import { useTransfer } from "./features/operations/hooks/useTransfer";
-import { copyTextToClipboard } from "./services/tauriApi";
+import { copyTextToClipboard, newWindow } from "./services/tauriApi";
 import InfoPane from "./features/info/components/InfoPane";
 import { useDirStats, useItemInfo } from "./features/info/hooks/useItemInfo";
 import PreviewPane from "./features/preview/components/PreviewPane";
@@ -95,7 +96,7 @@ export default function App(): ReactElement {
     right: null,
   });
   const dialogs = useDialogs();
-  useAboutMenu(dialogs.openAbout);
+  const showAbout = useAboutMenu(dialogs.openAbout);
   const {
     bookmarkPanes,
     historyPanes,
@@ -664,6 +665,15 @@ export default function App(): ReactElement {
         onCloseOthers={tabs.closeOtherTabs}
         onReorder={tabs.reorderTab}
         onNew={() => tabs.newTab(true)}
+        trailing={
+          <AppMenu
+            onNewTab={() => tabs.newTab(true)}
+            onNewWindow={() =>
+              newWindow().catch((e) => log.error("new window failed", e))
+            }
+            onAbout={showAbout}
+          />
+        }
       />
       <div className="app-body">
         <DualPaneContainer

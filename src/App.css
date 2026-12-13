@@ -779,3 +779,25 @@ body,
   margin: 0;
   user-select: text;
 }
+
+.tab-trailing {
+  display: flex;
+  margin-left: auto;
+}
+
+.app-menu-button {
+  flex: none;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 1.2em;
+  line-height: 1.3;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.app-menu-button:hover,
+.app-menu-button[aria-expanded="true"] {
+  background: var(--border);
+}

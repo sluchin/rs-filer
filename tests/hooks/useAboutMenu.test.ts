@@ -37,6 +37,14 @@ describe("useAboutMenu", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it("正常系: 返す関数を呼んでも, 名前とバージョンを読んで, onOpen に渡す (「≡」のメニュー用)", async () => {
+    getAppInfo.mockResolvedValue({ name: "rsfiler", version: "0.9.0" });
+    const onOpen = vi.fn();
+    const { result } = renderHook(() => useAboutMenu(onOpen));
+    await act(async () => result.current());
+    expect(onOpen).toHaveBeenCalledWith({ name: "rsfiler", version: "0.9.0" });
+  });
+
   it("正常系: 消えるときに, 受け取りをやめる", async () => {
     const { unmount } = renderHook(() => useAboutMenu(vi.fn()));
     await act(async () => {});

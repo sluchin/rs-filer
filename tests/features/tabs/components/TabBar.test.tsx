@@ -18,6 +18,24 @@ function layout(): HTMLElement[] {
   return items;
 }
 
+describe("TabBar の右端", () => {
+  it("正常系: trailing をタブ列の右端に出し, 無ければ出さないこと", () => {
+    const props = {
+      tabs: TABS,
+      onSelect: vi.fn(),
+      onClose: vi.fn(),
+      onCloseRight: vi.fn(),
+      onCloseOthers: vi.fn(),
+      onReorder: vi.fn(),
+      onNew: vi.fn(),
+    };
+    const { container, rerender } = render(<TabBar {...props} />);
+    expect(container.querySelector(".tab-trailing")).toBeNull();
+    rerender(<TabBar {...props} trailing={<span>右端</span>} />);
+    expect(container.querySelector(".tab-trailing")).toHaveTextContent("右端");
+  });
+});
+
 function renderBar() {
   const handlers = {
     onSelect: vi.fn(),
