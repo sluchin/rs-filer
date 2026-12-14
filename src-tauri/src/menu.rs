@@ -35,7 +35,8 @@ pub fn about_label(name: &str) -> String {
 ///
 /// 作ったメニュー.
 // メニューは Tauri のランタイムが要り, macOS だけで使うので, cargo test では検証できない.
-#[cfg(all(target_os = "macos", not(tarpaulin_include)))]
+#[cfg(not(tarpaulin_include))]
+#[cfg(target_os = "macos")]
 pub fn build<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<tauri::menu::Menu<R>> {
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 
@@ -65,7 +66,8 @@ pub fn build<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<taur
 /// * `app` - アプリのハンドル.
 /// * `id` - 選ばれた項目の ID.
 // イベントの送信は Tauri のランタイムが要り, macOS だけで使うので, cargo test では検証できない.
-#[cfg(all(target_os = "macos", not(tarpaulin_include)))]
+#[cfg(not(tarpaulin_include))]
+#[cfg(target_os = "macos")]
 pub fn on_event<R: tauri::Runtime>(app: &tauri::AppHandle<R>, id: &str) {
     use tauri::{Emitter, Manager};
 
