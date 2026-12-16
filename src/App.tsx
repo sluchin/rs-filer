@@ -223,6 +223,14 @@ export default function App(): ReactElement {
     },
     [setError, logError],
   );
+  /** 通知を出す. 前のエラーが残っていると通知が隠れるので, エラーは消す. */
+  const notifyDone = useCallback(
+    (message: string): void => {
+      setError(null);
+      notify(message);
+    },
+    [setError, notify],
+  );
   const tabs = useTabs({
     leftPane,
     rightPane,
@@ -233,7 +241,7 @@ export default function App(): ReactElement {
     updatePane,
     loadDirectory,
     invalidateLoads,
-    notify,
+    notify: notifyDone,
   });
   const paneDeps = {
     activePane,
@@ -248,7 +256,7 @@ export default function App(): ReactElement {
   const transfer = useTransfer({
     ...paneDeps,
     updatePane,
-    notify,
+    notify: notifyDone,
     openConfirm: operations.openConfirm,
     openPrompt: operations.openPrompt,
     openChoice: operations.openChoice,
@@ -288,10 +296,10 @@ export default function App(): ReactElement {
     (target: CopyTarget, kind: CopyKind): void => {
       const text = copyTextOf(target, kind);
       copyTextToClipboard(text)
-        .then(() => notify(`コピーしました: ${text}`))
+        .then(() => notifyDone(`コピーしました: ${text}`))
         .catch((e) => reportError(String(e)));
     },
-    [notify, reportError],
+    [notifyDone, reportError],
   );
 
   /** ペインを切り替える. */

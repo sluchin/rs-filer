@@ -4964,6 +4964,28 @@ describe("App (右クリックでフルパス・名前のコピー)", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
+  it("正常系: コピーが失敗してエラーが出ていても, 次のコピーの成功で通知が表示されること", async () => {
+    let calls = 0;
+    mockHome((cmd) => {
+      if (cmd !== "copy_text_to_clipboard") return undefined;
+      calls += 1;
+      return calls === 1 ? Promise.reject("コピーできません") : undefined;
+    });
+    const user = await renderLoaded();
+
+    fireEvent.contextMenu(leftRow("b.txt"));
+    await user.click(screen.getByText("フルパスをコピー"));
+    await screen.findByText("エラー: コピーできません");
+
+    fireEvent.contextMenu(leftRow("b.txt"));
+    await user.click(screen.getByText("ファイル名をコピー"));
+
+    expect(
+      await screen.findByText("コピーしました: b.txt"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/エラー:/)).not.toBeInTheDocument();
+  });
+
   it("正常系: 右クリックのメニューの「複製」で, 同じディレクトリへ, `名前~` で (名前を聞かずに) コピーできること", async () => {
     mockHome();
     const user = await renderLoaded();
