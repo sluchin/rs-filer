@@ -1,13 +1,16 @@
 //! ウィンドウの大きさ・位置・最大化の状態を, 終了時に保存して, 起動時に復元するモジュール.
 //!
-//! 保存先は, アプリ設定ファイル (`config.json`) の `window` です (`commands::config`).
+//! 保存先は, 設定ディレクトリの `rsfiler/window.json` です (手で書く `config.json` は書き換えません).
 //! 保存と復元の処理は, ウィンドウの操作を `WindowOps` に, 環境変数の読み書きを関数に分けて, `cargo test` で
 //! 検証します. 実際の `WebviewWindow` に `WindowOps` を実装する部分と, 実際の設定ディレクトリ・環境変数を
 //! 渡す入口 (`save`・`restore`・`prefer_x11`) だけが, Tauri と実行環境に依存します.
 
-use crate::commands::config::{load_window_state_from, store_window_state_to, WindowState};
-use std::path::Path;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use tauri::{Manager, WebviewWindow};
+
+/// ウィンドウの状態を保存するファイルの名前.
+const WINDOW_FILE: &str = "window.json";
 
 /// 復元するウィンドウの内側の幅・高さの最小値 (論理ピクセル). これより小さい保存値は, 不正として扱う.
 const MIN_SIZE: (u32, u32) = (400, 300);
@@ -18,6 +21,95 @@ const DEFAULT_SIZE: (u32, u32) = (800, 600);
 /// ウィンドウの左上が, 画面の端からこれだけ内側にあれば, 画面の中にあるとみなす (物理ピクセル).
 /// 画面の端ぎりぎりでは, タイトルバーを掴めないため.
 const VISIBLE_MARGIN: i32 = 50;
+
+/// ウィンドウの状態 (終了時に保存して起動時に復元する).
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
+pub struct WindowState {
+    /// ウィンドウの内側の幅 (論理ピクセル). 最大化していないときの値.
+    pub width: u32,
+    /// ウィンドウの内側の高さ (論理ピクセル). 最大化していないときの値.
+    pub height: u32,
+    /// ウィンドウの左上の x 座標 (物理ピクセル). 不明な場合は `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<i32>,
+    /// ウィンドウの左上の y 座標 (物理ピクセル). 不明な場合は `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub y: Option<i32>,
+    /// 最大化している場合は `true`.
+    #[serde(default)]
+    pub maximized: bool,
+}
+
+/// ウィンドウの状態を保存するファイルの場所を返します.
+///
+/// # Arguments
+///
+/// * `config_dir` - OS の設定ディレクトリ.
+///
+/// # Returns
+///
+/// `<設定ディレクトリ>/rsfiler/window.json`.
+fn window_state_path(config_dir: &Path) -> PathBuf {
+    config_dir.join("rsfiler").join(WINDOW_FILE)
+}
+
+/// 設定ディレクトリから, 前回終了時のウィンドウの状態を読み込みます.
+///
+/// # Arguments
+///
+/// * `config_dir` - OS の設定ディレクトリ. 取得できなかった場合は `None`.
+///
+/// # Returns
+///
+/// 保存されていれば `Some`. ファイルが無い場合や読み込めない場合は `None` (既定のウィンドウで開く).
+pub fn load_window_state_from(config_dir: Option<&Path>) -> Option<WindowState> {
+    let path = window_state_path(config_dir?);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(e) => {
+            log::warn!("ウィンドウの状態の読み込み失敗: {}", e);
+            return None;
+        }
+    };
+    serde_json::from_str(&text)
+        .inspect_err(|e| log::warn!("ウィンドウの状態の書式が正しくありません: {}", e))
+        .ok()
+}
+
+/// 設定ディレクトリへ, ウィンドウの状態を書き込みます.
+///
+/// # Arguments
+///
+/// * `config_dir` - OS の設定ディレクトリ. 取得できなかった場合は `None`.
+/// * `state` - 書き込むウィンドウの状態.
+///
+/// # Returns
+///
+/// 成功した場合は [`Ok`]. 設定ディレクトリを取得できない場合, 書き込みに失敗した場合は,
+/// エラー文字列を含む [`Err`].
+fn save_window_state_to(config_dir: Option<&Path>, state: &WindowState) -> Result<(), String> {
+    let dir = config_dir.ok_or_else(|| "Config directory is not available".to_string())?;
+    let path = window_state_path(dir);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let text = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
+    std::fs::write(&path, text).map_err(|e| e.to_string())
+}
+
+/// 設定ディレクトリへ, ウィンドウの状態を書き込みます. 失敗した場合は, 警告をログに出します.
+///
+/// # Arguments
+///
+/// * `config_dir` - OS の設定ディレクトリ. 取得できなかった場合は `None`.
+/// * `state` - 書き込むウィンドウの状態.
+pub fn store_window_state_to(config_dir: Option<&Path>, state: &WindowState) {
+    match save_window_state_to(config_dir, state) {
+        Ok(()) => log::info!("ウィンドウの状態書き込み完了"),
+        Err(e) => log::warn!("ウィンドウの状態書き込み失敗: {}", e),
+    }
+}
 
 /// 環境変数の値が, 空でなく設定されているかを判定します.
 ///

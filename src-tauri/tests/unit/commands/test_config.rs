@@ -85,7 +85,6 @@ fn test_read_write_config_round_trip() {
                 ..ColumnWidths::default()
             },
         )]),
-        window: Some(sample_window(false)),
         last_paths: None,
         history_limit: 500,
         recent_files_limit: 50,
@@ -164,110 +163,6 @@ fn test_load_keymap_from_success() {
         load_keymap_from(Some(dir.path())).unwrap()["j"],
         Some("cursorDown".to_string())
     );
-}
-
-fn sample_window(maximized: bool) -> WindowState {
-    WindowState {
-        width: 1000,
-        height: 700,
-        x: Some(120),
-        y: Some(80),
-        maximized,
-    }
-}
-
-#[test]
-fn test_read_config_without_window_is_none() {
-    let dir = tempdir().unwrap();
-    let file = dir.path().join("config.json");
-    fs::write(&file, r#"{"theme": "dark"}"#).unwrap();
-
-    let config = read_config(&file).unwrap();
-
-    assert_eq!(config.window, None);
-    assert_eq!(config.theme, Theme::Dark);
-}
-
-#[test]
-fn test_window_state_round_trip_and_optional_fields() {
-    let dir = tempdir().unwrap();
-    let file = dir.path().join("config.json");
-    let config = AppConfig {
-        window: Some(sample_window(true)),
-        ..AppConfig::default()
-    };
-    write_config(&file, &config).unwrap();
-
-    assert_eq!(
-        read_config(&file).unwrap().window,
-        Some(sample_window(true))
-    );
-
-    // 位置と最大化が無い保存値も読める (位置は None, 最大化は false).
-    fs::write(&file, r#"{"window": {"width": 900, "height": 600}}"#).unwrap();
-    let window = read_config(&file).unwrap().window.unwrap();
-    assert_eq!((window.width, window.height), (900, 600));
-    assert_eq!((window.x, window.y, window.maximized), (None, None, false));
-
-    // 保存していない (None) ときは, ファイルに window を書かない.
-    write_config(&file, &AppConfig::default()).unwrap();
-    assert!(!fs::read_to_string(&file).unwrap().contains("window"));
-}
-
-#[test]
-fn test_save_config_to_keeps_the_saved_window() {
-    let dir = tempdir().unwrap();
-    save_window_state_to(Some(dir.path()), &sample_window(false)).unwrap();
-
-    // フロントエンドが読み込んだ古い値 (window なし / 別の値) で保存しても, 保存済みの window を残す.
-    let mut stale = AppConfig {
-        theme: Theme::Dark,
-        ..AppConfig::default()
-    };
-    save_config_to(Some(dir.path()), &stale).unwrap();
-    stale.window = Some(WindowState {
-        width: 500,
-        height: 400,
-        x: None,
-        y: None,
-        maximized: false,
-    });
-    save_config_to(Some(dir.path()), &stale).unwrap();
-
-    let saved = load_config_from(Some(dir.path())).unwrap();
-    assert_eq!(saved.theme, Theme::Dark);
-    assert_eq!(saved.window, Some(sample_window(false)));
-}
-
-#[test]
-fn test_save_config_to_without_saved_window_drops_the_given_one() {
-    let dir = tempdir().unwrap();
-    let config = AppConfig {
-        window: Some(sample_window(false)),
-        ..AppConfig::default()
-    };
-
-    save_config_to(Some(dir.path()), &config).unwrap();
-
-    assert_eq!(load_config_from(Some(dir.path())).unwrap().window, None);
-}
-
-#[test]
-fn test_save_window_state_to_keeps_other_settings() {
-    let dir = tempdir().unwrap();
-    let config = AppConfig {
-        theme: Theme::Dark,
-        editor: Some("vim".to_string()),
-        ..AppConfig::default()
-    };
-    save_config_to(Some(dir.path()), &config).unwrap();
-
-    save_window_state_to(Some(dir.path()), &sample_window(true)).unwrap();
-
-    let saved = load_config_from(Some(dir.path())).unwrap();
-    assert_eq!(saved.theme, Theme::Dark);
-    assert_eq!(saved.editor, Some("vim".to_string()));
-    assert_eq!(saved.window, Some(sample_window(true)));
 }
 
 #[test]
@@ -358,46 +253,6 @@ fn test_save_last_paths_to_failures() {
     fs::create_dir_all(file.parent().unwrap()).unwrap();
     fs::write(&file, "not json").unwrap();
     assert!(save_last_paths_to(Some(dir.path()), &paths).is_err());
-}
-
-#[test]
-fn test_save_window_state_to_failures() {
-    let state = sample_window(false);
-    assert!(save_window_state_to(None, &state).is_err());
-
-    // 壊れた設定ファイルは, 上書きしない.
-    let dir = tempdir().unwrap();
-    let file = config_path(dir.path());
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(&file, "{ broken").unwrap();
-    assert!(save_window_state_to(Some(dir.path()), &state).is_err());
-    assert_eq!(fs::read_to_string(&file).unwrap(), "{ broken");
-}
-
-#[test]
-fn test_store_window_state_to_and_load_window_state_from_success() {
-    let dir = tempdir().unwrap();
-    assert_eq!(load_window_state_from(Some(dir.path())), None);
-
-    store_window_state_to(Some(dir.path()), &sample_window(true));
-
-    assert_eq!(
-        load_window_state_from(Some(dir.path())),
-        Some(sample_window(true))
-    );
-}
-
-#[test]
-fn test_store_window_state_to_and_load_window_state_from_failure() {
-    // 書き込めない場合は, ログに出すだけでパニックしない.
-    store_window_state_to(None, &sample_window(false));
-
-    // 壊れた設定ファイルは, 状態が無いものとして扱う.
-    let dir = tempdir().unwrap();
-    let file = config_path(dir.path());
-    fs::create_dir_all(file.parent().unwrap()).unwrap();
-    fs::write(&file, "{ broken").unwrap();
-    assert_eq!(load_window_state_from(Some(dir.path())), None);
 }
 
 #[test]

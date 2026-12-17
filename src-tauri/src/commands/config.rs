@@ -134,24 +134,6 @@ pub struct PaneColumnWidths {
     pub right: ColumnWidths,
 }
 
-/// ウィンドウの状態 (終了時に保存して起動時に復元する).
-#[derive(Serialize, Deserialize, Type, Clone, PartialEq, Debug)]
-pub struct WindowState {
-    /// ウィンドウの内側の幅 (論理ピクセル). 最大化していないときの値.
-    pub width: u32,
-    /// ウィンドウの内側の高さ (論理ピクセル). 最大化していないときの値.
-    pub height: u32,
-    /// ウィンドウの左上の x 座標 (物理ピクセル). 不明な場合は `None`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub x: Option<i32>,
-    /// ウィンドウの左上の y 座標 (物理ピクセル). 不明な場合は `None`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub y: Option<i32>,
-    /// 最大化している場合は `true`.
-    #[serde(default)]
-    pub maximized: bool,
-}
-
 /// 1 つのタブの, 左右のペインのディレクトリ.
 #[derive(Serialize, Deserialize, Type, Clone, PartialEq, Debug, Default)]
 pub struct TabPaths {
@@ -195,10 +177,6 @@ pub struct AppConfig {
     /// ディレクトリごとの列幅 (キーはディレクトリのパス). あれば, ペイン毎の列幅より優先する.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub dir_column_widths: HashMap<String, ColumnWidths>,
-    /// 前回終了時のウィンドウの状態. 保存されていない場合は `None`.
-    /// バックエンドが終了時に書き込む. フロントエンドからの保存では上書きしない.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub window: Option<WindowState>,
     /// 前回終了時の, 左右のペインのディレクトリ. 保存されていない場合は `None`.
     /// `save_last_paths` が書き込む. `save_config` では上書きしない.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -227,7 +205,6 @@ impl Default for AppConfig {
             terminal: None,
             pane_column_widths: PaneColumnWidths::default(),
             dir_column_widths: HashMap::new(),
-            window: None,
             last_paths: None,
             history_limit: super::history::DEFAULT_HISTORY_LIMIT,
             recent_files_limit: super::recent::DEFAULT_RECENT_FILES_LIMIT,
@@ -352,7 +329,7 @@ pub fn load_config_from(config_dir: Option<&Path>) -> Result<AppConfig, String> 
 
 /// 設定ディレクトリへアプリ設定を書き込みます.
 ///
-/// ウィンドウの状態 (`window`) と前回のディレクトリ (`last_paths`) は, 別に書くものなので,
+/// 前回のディレクトリ (`last_paths`) は, 別に書くものなので,
 /// 渡された設定の値ではなく, 保存されている値を残します (フロントエンドが読み込んだ古い値で, 上書きしないため).
 /// 履歴の件数の上限 (`history_limit`) と, 最近開いたファイルの件数の上限 (`recent_files_limit`) も, 利用者が書き換えるものなので, 保存されている値を残します.
 ///
@@ -371,36 +348,12 @@ pub fn save_config_to(config_dir: Option<&Path>, config: &AppConfig) -> Result<(
     let path = config_path(dir);
     let mut merged = config.clone();
     let saved = read_config(&path).ok();
-    merged.window = saved.as_ref().and_then(|saved| saved.window.clone());
     if let Some(saved) = &saved {
         merged.history_limit = saved.history_limit;
         merged.recent_files_limit = saved.recent_files_limit;
     }
     merged.last_paths = saved.and_then(|saved| saved.last_paths);
     write_config(&path, &merged)
-}
-
-/// 設定ディレクトリの設定ファイルへ, ウィンドウの状態だけを書き込みます. 他の項目は変えません.
-///
-/// # Arguments
-///
-/// * `config_dir` - OS の設定ディレクトリ. 取得できなかった場合は `None`.
-/// * `state` - 書き込むウィンドウの状態.
-///
-/// # Returns
-///
-/// 成功した場合は [`Ok(())`]. 設定ディレクトリを取得できない場合, 既存の設定が読み込めない場合
-/// (壊れた設定を上書きしないため), 書き込みに失敗した場合は, エラー文字列を含む [`Err`].
-pub(crate) fn save_window_state_to(
-    config_dir: Option<&Path>,
-    state: &WindowState,
-) -> Result<(), String> {
-    let _guard = lock_config();
-    let dir = config_dir.ok_or_else(|| "Config directory is not available".to_string())?;
-    let path = config_path(dir);
-    let mut config = read_config(&path)?;
-    config.window = Some(state.clone());
-    write_config(&path, &config)
 }
 
 /// 設定ディレクトリの設定ファイルへ, 前回のディレクトリだけを書き込みます. 他の項目は変えません.
@@ -488,35 +441,6 @@ pub fn save_config(config: AppConfig) -> Result<(), String> {
     })?;
     log::info!("アプリ設定書き込み完了");
     Ok(())
-}
-
-/// 設定ディレクトリから, 前回終了時のウィンドウの状態を読み込みます.
-///
-/// # Arguments
-///
-/// * `config_dir` - OS の設定ディレクトリ. 取得できなかった場合は `None`.
-///
-/// # Returns
-///
-/// 保存されていれば `Some`. 設定が無い場合や読み込めない場合は `None` (既定のウィンドウで開く).
-pub fn load_window_state_from(config_dir: Option<&Path>) -> Option<WindowState> {
-    load_config_from(config_dir)
-        .inspect_err(|e| log::warn!("ウィンドウの状態の読み込み失敗: {}", e))
-        .ok()
-        .and_then(|config| config.window)
-}
-
-/// 設定ディレクトリへ, ウィンドウの状態を書き込みます. 失敗した場合は, 警告をログに出します.
-///
-/// # Arguments
-///
-/// * `config_dir` - OS の設定ディレクトリ. 取得できなかった場合は `None`.
-/// * `state` - 書き込むウィンドウの状態.
-pub fn store_window_state_to(config_dir: Option<&Path>, state: &WindowState) {
-    match save_window_state_to(config_dir, state) {
-        Ok(()) => log::info!("ウィンドウの状態書き込み完了"),
-        Err(e) => log::warn!("ウィンドウの状態書き込み失敗: {}", e),
-    }
 }
 
 #[cfg(test)]

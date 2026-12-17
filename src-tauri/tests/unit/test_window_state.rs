@@ -431,3 +431,42 @@ fn test_restore_with_failure_continues() {
         vec!["size 1000x700", "position 30,40", "maximize"]
     );
 }
+
+#[test]
+fn test_window_state_storage_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    // 設定ディレクトリが無ければ, 読めず, 書けない.
+    assert_eq!(load_window_state_from(None), None);
+    assert!(save_window_state_to(None, &state(800, 600, None, None, false)).is_err());
+    store_window_state_to(None, &state(800, 600, None, None, false));
+
+    // 書式が正しくないファイルは, 無いものとして扱う.
+    let path = window_state_path(dir.path());
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, "{ broken").unwrap();
+    assert_eq!(load_window_state_from(Some(dir.path())), None);
+
+    // ファイルを読めない (ディレクトリになっている) 場合も, 無いものとして扱う.
+    std::fs::remove_file(&path).unwrap();
+    std::fs::create_dir(&path).unwrap();
+    assert_eq!(load_window_state_from(Some(dir.path())), None);
+    // ファイルに書けない場合は, 失敗を返す.
+    assert!(save_window_state_to(Some(dir.path()), &state(800, 600, None, None, false)).is_err());
+
+    // 保存先のディレクトリを作れない (同じ名前のファイルがある) 場合も, 失敗を返す.
+    let other = tempfile::tempdir().unwrap();
+    std::fs::write(other.path().join("rsfiler"), "x").unwrap();
+    assert!(save_window_state_to(Some(other.path()), &state(800, 600, None, None, false)).is_err());
+}
+
+#[test]
+fn test_window_state_round_trip_omits_unknown_position() {
+    let dir = tempfile::tempdir().unwrap();
+    store_window_state_to(Some(dir.path()), &state(900, 600, None, None, true));
+    let text = std::fs::read_to_string(window_state_path(dir.path())).unwrap();
+    assert!(!text.contains("\"x\""));
+    assert_eq!(
+        load_window_state_from(Some(dir.path())),
+        Some(state(900, 600, None, None, true))
+    );
+}

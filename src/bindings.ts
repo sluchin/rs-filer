@@ -541,11 +541,6 @@ export type AppConfig_Deserialize = {
 	/**  ディレクトリごとの列幅 (キーはディレクトリのパス). あれば, ペイン毎の列幅より優先する. */
 	dir_column_widths?: { [key in string]: ColumnWidths_Deserialize },
 	/**
-	 *  前回終了時のウィンドウの状態. 保存されていない場合は `None`.
-	 *  バックエンドが終了時に書き込む. フロントエンドからの保存では上書きしない.
-	 */
-	window?: WindowState_Deserialize | null,
-	/**
 	 *  前回終了時の, 左右のペインのディレクトリ. 保存されていない場合は `None`.
 	 *  `save_last_paths` が書き込む. `save_config` では上書きしない.
 	 */
@@ -583,11 +578,6 @@ export type AppConfig_Serialize = {
 	pane_column_widths: PaneColumnWidths_Serialize,
 	/**  ディレクトリごとの列幅 (キーはディレクトリのパス). あれば, ペイン毎の列幅より優先する. */
 	dir_column_widths?: { [key in string]: ColumnWidths_Serialize },
-	/**
-	 *  前回終了時のウィンドウの状態. 保存されていない場合は `None`.
-	 *  バックエンドが終了時に書き込む. フロントエンドからの保存では上書きしない.
-	 */
-	window?: WindowState_Serialize,
 	/**
 	 *  前回終了時の, 左右のペインのディレクトリ. 保存されていない場合は `None`.
 	 *  `save_last_paths` が書き込む. `save_config` では上書きしない.
@@ -1055,36 +1045,5 @@ export type TransferSummary = {
 	processed: number,
 	/**  中断された場合は `true`. */
 	cancelled: boolean,
-};
-
-/**  ウィンドウの状態 (終了時に保存して起動時に復元する). */
-export type WindowState = WindowState_Serialize | WindowState_Deserialize;
-
-/**  ウィンドウの状態 (終了時に保存して起動時に復元する). */
-export type WindowState_Deserialize = {
-	/**  ウィンドウの内側の幅 (論理ピクセル). 最大化していないときの値. */
-	width: number,
-	/**  ウィンドウの内側の高さ (論理ピクセル). 最大化していないときの値. */
-	height: number,
-	/**  ウィンドウの左上の x 座標 (物理ピクセル). 不明な場合は `None`. */
-	x?: number | null,
-	/**  ウィンドウの左上の y 座標 (物理ピクセル). 不明な場合は `None`. */
-	y?: number | null,
-	/**  最大化している場合は `true`. */
-	maximized?: boolean,
-};
-
-/**  ウィンドウの状態 (終了時に保存して起動時に復元する). */
-export type WindowState_Serialize = {
-	/**  ウィンドウの内側の幅 (論理ピクセル). 最大化していないときの値. */
-	width: number,
-	/**  ウィンドウの内側の高さ (論理ピクセル). 最大化していないときの値. */
-	height: number,
-	/**  ウィンドウの左上の x 座標 (物理ピクセル). 不明な場合は `None`. */
-	x?: number,
-	/**  ウィンドウの左上の y 座標 (物理ピクセル). 不明な場合は `None`. */
-	y?: number,
-	/**  最大化している場合は `true`. */
-	maximized: boolean,
 };
 
