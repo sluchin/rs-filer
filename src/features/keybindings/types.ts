@@ -27,6 +27,7 @@ export const COMMANDS = [
   "pasteFromClipboard",
   "copyFullPath",
   "copyName",
+  "contextMenu",
   "duplicate",
   "move",
   "moveConfirm",

@@ -3,6 +3,7 @@ import loglevel from "loglevel";
 import type { useBookmarks } from "../../bookmarks/hooks/useBookmarks";
 import type { useFavorites } from "../../favorites/hooks/useFavorites";
 import type { CopyKind, CopyTarget } from "../../explorer/copyText";
+import type { CopyMenuState } from "../../../hooks/useDialogs";
 import type { useFileList } from "../../explorer/hooks/useFileList";
 import type { useMarks } from "../../explorer/hooks/useMarks";
 import type { useNavigation } from "../../explorer/hooks/useNavigation";
@@ -63,6 +64,8 @@ export interface PanelActions {
   openPalette: () => void;
   /** ヘルプを開く. */
   openHelp: () => void;
+  /** 右クリックのメニューを開く. */
+  openCopyMenu: (menu: CopyMenuState) => void;
 }
 
 /**
@@ -258,6 +261,23 @@ export function useCommandDispatcher(
       case "copyFullPath":
         copyCursorText("fullPath");
         break;
+      case "contextMenu": {
+        const file = active.files[active.selectedIndex];
+        if (!file) {
+          reportError("対象の項目が選択されていません.");
+          break;
+        }
+        // カーソルの行の左下に, メニューを出す (行が見つからなければ, 画面の左上).
+        const row = document.querySelector('.file-row[aria-current="true"]');
+        const rect = row?.getBoundingClientRect();
+        panels.openCopyMenu({
+          target: { path: file.path, name: file.name, isDir: file.is_dir },
+          x: rect?.left ?? 0,
+          y: rect?.bottom ?? 0,
+          onOpen: file.is_dir ? undefined : () => openEntry(activePane, file),
+        });
+        break;
+      }
       case "copyName":
         copyCursorText("name");
         break;

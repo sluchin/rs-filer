@@ -77,6 +77,7 @@ export const COMMAND_DESCRIPTIONS: Record<Command, string> = {
   resizeColumnNarrower: "選択中の列を狭くする",
   resetColumnWidths: "アクティブなペインの列幅を既定に戻す",
   toggleTree: "ツリー表示のトグル",
+  contextMenu: "右クリックのメニューを開く",
   quit: "終了",
 };
 

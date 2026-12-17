@@ -67,6 +67,7 @@ describe("resolveKey", () => {
     ["t", "invertMarks"],
     ["T", "toggleTree"],
     ["w", "copyName"],
+    ["ContextMenu", "contextMenu"],
     ["W", "openExternal"],
     ["(", "toggleDetails"],
     [".", "toggleHidden"],
@@ -82,6 +83,12 @@ describe("resolveKey", () => {
   it("正常系: Shift+Delete は完全削除になること", () => {
     expect(resolveKey(key("Delete", { shiftKey: true }), null)).toEqual({
       command: "deletePermanent",
+    });
+  });
+
+  it("正常系: Shift+F10 は右クリックのメニューを開くこと", () => {
+    expect(resolveKey(key("F10", { shiftKey: true }), null)).toEqual({
+      command: "contextMenu",
     });
   });
 

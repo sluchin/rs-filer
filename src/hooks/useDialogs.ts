@@ -14,6 +14,8 @@ export interface CopyMenuState {
   x: number;
   /** メニューを出す y 座標. */
   y: number;
+  /** 「ファイルを開く」の項目の処理 (ファイルのとき). 無ければその項目は出さない. */
+  onOpen?: () => void;
   /** 「ディレクトリへ移動」の項目の処理 (最近開いたファイルの一覧のとき). 無ければその項目は出さない. */
   onReveal?: () => void;
   /** 「複製」の項目を出すか (既定は出す). 最近開いたファイルの一覧では出さない. */
@@ -110,6 +112,7 @@ export function useDialogs() {
         setPaletteOpen(true);
       },
       openHelp: () => setHelpOpen(true),
+      openCopyMenu: (menu: CopyMenuState) => setCopyMenu(menu),
     };
     return {
       ...panels,
@@ -140,8 +143,6 @@ export function useDialogs() {
       closePalette: () => setPaletteOpen(false),
       /** コマンドパレットの入力を変える. */
       setPaletteValue,
-      /** 右クリックのメニューを開く. */
-      openCopyMenu: (menu: CopyMenuState) => setCopyMenu(menu),
       /** 右クリックのメニューを閉じる. */
       closeCopyMenu: () => setCopyMenu(null),
       /** 一覧の表示を, タブが保存していたものに替える (タブを替えたとき). */

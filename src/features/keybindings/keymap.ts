@@ -111,6 +111,8 @@ export const DEFAULT_BINDINGS: Record<string, Command> = {
   "C-S-Tab": "previousTab",
   "C-PageDown": "nextTab",
   "C-PageUp": "previousTab",
+  ContextMenu: "contextMenu",
+  "S-F10": "contextMenu",
   Escape: "cancel",
   "C-g": "cancel",
   "M-Left": "historyBack",
@@ -164,6 +166,7 @@ const NAMED_KEYS = new Set([
   "End",
   "PageUp",
   "PageDown",
+  "ContextMenu",
   ...Array.from({ length: 12 }, (_, i) => `F${i + 1}`),
 ]);
 

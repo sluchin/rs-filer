@@ -365,6 +365,9 @@ export default function App(): ReactElement {
     [updatePane],
   );
 
+  // メニューの「ファイルを開く」は, カーソルを移したあとの状態で動かすため, 常に最新の関数を呼ぶ.
+  const openEntryLatest = useStableCallback(openEntry);
+
   /**
    * 項目の右クリック時に, その項目にカーソルを移して, コピーのメニューを開く.
    */
@@ -375,9 +378,10 @@ export default function App(): ReactElement {
         target: { path: file.path, name: file.name, isDir: file.is_dir },
         x,
         y,
+        onOpen: file.is_dir ? undefined : () => openEntryLatest(pane, file),
       });
     },
-    [handleItemClick, openCopyMenu],
+    [handleItemClick, openCopyMenu, openEntryLatest],
   );
 
   /**
@@ -650,7 +654,12 @@ export default function App(): ReactElement {
         onOpenExternal={openPath}
         onCopyMenu={(target, x, y) => {
           setActivePane(paneId);
-          openCopyMenu({ target, x, y });
+          openCopyMenu({
+            target,
+            x,
+            y,
+            onOpen: target.isDir ? undefined : () => openPath(target.path),
+          });
         }}
         onCopyText={copyText}
         onCancel={() => closeTree(paneId)}
@@ -740,6 +749,9 @@ export default function App(): ReactElement {
           x={copyMenu.x}
           y={copyMenu.y}
           items={[
+            ...(copyMenu.onOpen
+              ? [{ label: "ファイルを開く", onSelect: copyMenu.onOpen }]
+              : []),
             ...copyChoicesOf(copyMenu.target).map(({ kind, label }) => ({
               label,
               onSelect: () => copyText(copyMenu.target, kind),

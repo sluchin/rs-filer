@@ -51,6 +51,7 @@ function makeDeps(right: PaneState, colName?: number) {
     toggleTree: vi.fn(),
     openPalette: vi.fn(),
     openHelp: vi.fn(),
+    openCopyMenu: vi.fn(),
   };
   const deps = {
     activePane: "right",
@@ -112,6 +113,54 @@ describe("useCommandDispatcher", () => {
     expect(panels.toggleTree).toHaveBeenCalledWith("right");
     expect(panels.openPalette).toHaveBeenCalledTimes(1);
     expect(panels.openHelp).toHaveBeenCalledTimes(1);
+  });
+
+  it("正常系: contextMenu は, カーソルの項目のメニューを開き, ファイルには「開く」の処理を付ける", () => {
+    const file = entry("a.txt");
+    const { deps, panels } = makeDeps(pane([file], 0));
+
+    useCommandDispatcher(deps)("contextMenu");
+
+    const menu = panels.openCopyMenu.mock.calls[0][0];
+    expect(menu).toMatchObject({
+      target: { path: file.path, name: "a.txt", isDir: false },
+      x: 0,
+      y: 0,
+    });
+    menu.onOpen();
+    expect(deps.openEntry).toHaveBeenCalledWith("right", file);
+  });
+
+  it("正常系: contextMenu は, カーソルの行があれば, その左下にメニューを出す。ディレクトリには「開く」を付けない", () => {
+    const dir = { ...entry("d"), is_dir: true };
+    const { deps, panels } = makeDeps(pane([dir], 0));
+    const row = document.createElement("li");
+    row.className = "file-row";
+    row.setAttribute("aria-current", "true");
+    row.getBoundingClientRect = () =>
+      ({ left: 12, bottom: 34 }) as unknown as DOMRect;
+    document.body.append(row);
+
+    useCommandDispatcher(deps)("contextMenu");
+    row.remove();
+
+    expect(panels.openCopyMenu).toHaveBeenCalledWith({
+      target: { path: dir.path, name: "d", isDir: true },
+      x: 12,
+      y: 34,
+      onOpen: undefined,
+    });
+  });
+
+  it("異常系: contextMenu は, 項目が無いときは, エラーを出してメニューを開かない", () => {
+    const { deps, panels } = makeDeps(pane([], -1));
+
+    useCommandDispatcher(deps)("contextMenu");
+
+    expect(deps.reportError).toHaveBeenCalledWith(
+      "対象の項目が選択されていません.",
+    );
+    expect(panels.openCopyMenu).not.toHaveBeenCalled();
   });
 
   it("正常系: ブックマークへの追加は, 今のディレクトリを切り替えてから一覧を出す", () => {

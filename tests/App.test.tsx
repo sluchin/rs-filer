@@ -4954,7 +4954,12 @@ describe("App (右クリックでフルパス・名前のコピー)", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["フルパスをコピー", "ファイル名をコピー", "複製"]);
+    ).toEqual([
+      "ファイルを開く",
+      "フルパスをコピー",
+      "ファイル名をコピー",
+      "複製",
+    ]);
     await user.click(within(menu).getByText("フルパスをコピー"));
 
     await waitFor(() => expect(copiedTexts()).toEqual(["/mock/home/b.txt"]));
@@ -5004,6 +5009,58 @@ describe("App (右クリックでフルパス・名前のコピー)", () => {
         onProgress: expect.anything(),
       }),
     );
+  });
+
+  it("正常系: 右クリックのメニューの一番上の「ファイルを開く」で, そのファイルを外部アプリで開けること", async () => {
+    mockHome();
+    const user = await renderLoaded();
+
+    fireEvent.contextMenu(leftRow("b.txt"));
+    await user.click(screen.getAllByRole("menuitem")[0]);
+
+    expect(mockedInvoke).toHaveBeenCalledWith("open_item", {
+      path: "/mock/home/b.txt",
+    });
+  });
+
+  it("正常系: ディレクトリのメニューには, 「ファイルを開く」が出ないこと", async () => {
+    mockHome();
+    await renderLoaded();
+
+    fireEvent.contextMenu(leftRow("FolderA"));
+
+    expect(screen.queryByText("ファイルを開く")).not.toBeInTheDocument();
+  });
+
+  it.each(["{ContextMenu}", "{Shift>}{F10}{/Shift}"])(
+    "正常系: カーソルの行で %s を押すと, 右クリックと同じメニューが開き, 「ファイルを開く」を実行できること",
+    async (keys) => {
+      mockHome();
+      const user = await renderLoaded();
+      await user.keyboard("j");
+      expect(cursorNames()).toEqual(["b.txt"]);
+
+      await user.keyboard(keys);
+      const menu = screen.getByRole("menu");
+      expect(within(menu).getAllByRole("menuitem")[0]).toHaveTextContent(
+        "ファイルを開く",
+      );
+      await user.keyboard("{Enter}");
+
+      expect(mockedInvoke).toHaveBeenCalledWith("open_item", {
+        path: "/mock/home/b.txt",
+      });
+    },
+  );
+
+  it("正常系: ディレクトリにカーソルがあるとき, メニューキーで「ファイルを開く」の無いメニューが開くこと", async () => {
+    mockHome();
+    const user = await renderLoaded();
+
+    await user.keyboard("{ContextMenu}");
+
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.queryByText("ファイルを開く")).not.toBeInTheDocument();
   });
 
   it("正常系: ディレクトリを右クリックすると, ディレクトリ名をコピーできること", async () => {
@@ -5098,6 +5155,27 @@ describe("App (右クリックでフルパス・名前のコピー)", () => {
     await waitFor(() => expect(copiedTexts()).toEqual(["b.txt"]));
     // ツリーは残っている.
     expect(paneOf("left").getByRole("tree")).toBeInTheDocument();
+  });
+
+  it("正常系: ツリーのファイルを右クリックすると, 一番上の「ファイルを開く」で外部アプリで開けること. ディレクトリには出ないこと", async () => {
+    mockHome();
+    const user = await openTree();
+    const dir = await paneOf("left").findByRole("treeitem", {
+      name: /FolderA/,
+    });
+    fireEvent.contextMenu(dir);
+    expect(screen.queryByText("ファイルを開く")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    const file = await paneOf("left").findByRole("treeitem", {
+      name: /b\.txt/,
+    });
+    fireEvent.contextMenu(file);
+    await user.click(screen.getAllByRole("menuitem")[0]);
+
+    expect(mockedInvoke).toHaveBeenCalledWith("open_item", {
+      path: "/mock/home/b.txt",
+    });
   });
 
   it("正常系: ツリーで M-w と M-n で, カーソル位置のフルパスと名前をコピーすること", async () => {
