@@ -417,9 +417,7 @@ export function translateMessage(message: string): string {
       values[name] = found[index + 1];
     });
     return translated.replace(/\{(\w+)\}/g, (_match, name: string) =>
-      name === "error" || name === "e"
-        ? translateError(values[name])
-        : values[name],
+      translateError(values[name]),
     );
   }
   return translateError(message);
