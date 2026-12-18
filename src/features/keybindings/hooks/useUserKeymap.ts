@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import loglevel from "loglevel";
 import { loadKeymap } from "../../../services/tauriApi";
 import { buildKeymap, DEFAULT_KEYMAP, type Keymap } from "../keymap";
+import { t } from "../../../i18n";
 
 /** この機能のロガー. */
 const log = loglevel.getLogger("keybindings");
@@ -28,7 +29,7 @@ export function useUserKeymap(onWarning: (message: string) => void): Keymap {
         const { keymap: built, warnings } = buildKeymap(overrides);
         setKeymap(built);
         for (const warning of warnings) {
-          onWarning(`キーマップ設定: ${warning}`);
+          onWarning(t("Keymap settings: {warning}", { warning }));
         }
       })
       .catch((e) => {

@@ -1,4 +1,5 @@
 import { COMMANDS, type Command, type KeyResolution } from "./types";
+import { t } from "../../i18n";
 
 /**
  * キーの並び (`"C-x C-f"` など) からコマンドへの対応.
@@ -239,13 +240,15 @@ export function buildKeymap(overrides: Record<string, string | null> = {}): {
   for (const [spec, command] of Object.entries(overrides)) {
     const normalized = normalizeSpec(spec);
     if (normalized === null) {
-      warnings.push(`キーの表記が不正です: ${spec}`);
+      warnings.push(t("Invalid key notation: {spec}", { spec }));
     } else if (command === null) {
       keymap.delete(normalized);
     } else if ((COMMANDS as readonly string[]).includes(command)) {
       keymap.set(normalized, command as Command);
     } else {
-      warnings.push(`コマンドが存在しません: ${command} (${spec})`);
+      warnings.push(
+        t("No such command: {command} ({spec})", { command, spec }),
+      );
     }
   }
   return { keymap, warnings };

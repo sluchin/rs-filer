@@ -11,6 +11,7 @@ import { useVirtualRows } from "../hooks/useVirtualRows";
 import { filterIndexes, moveListCursor, scrollPathList } from "../pathList";
 import PathItem from "./PathItem";
 import type { PaneId } from "../types";
+import { t } from "../../../i18n";
 
 /**
  * HistoryPane コンポーネントのプロパティ.
@@ -218,7 +219,7 @@ export default function HistoryPane({
       onClick={onActivate}
     >
       {/* 通常のペインのパス入力欄と高さを揃えるための見出し行. */}
-      <div className="path-bar bookmark-title">移動履歴</div>
+      <div className="path-bar bookmark-title">{t("Directory history")}</div>
       {filter !== null && (
         <QuickFilterBar
           value={filter}
@@ -243,7 +244,7 @@ export default function HistoryPane({
           )}
           {rows.length === 0 && (
             <li className="file-row">
-              <span className="col-name">一致するものがありません.</span>
+              <span className="col-name">{t("Nothing matches.")}</span>
             </li>
           )}
           {rows.slice(start, end).map((i, k) => {
@@ -269,7 +270,9 @@ export default function HistoryPane({
                 }}
               >
                 <PathItem path={history[i]} isDir />
-                {i === historyIndex && <span className="col-attr">現在地</span>}
+                {i === historyIndex && (
+                  <span className="col-attr">{t("Current")}</span>
+                )}
               </li>
             );
           })}

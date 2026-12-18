@@ -14,12 +14,17 @@ pub const ABOUT_EVENT: &str = "menu-about";
 /// # Arguments
 ///
 /// * `name` - アプリの名前.
+/// * `language` - 画面の言語 (`ja` なら日本語, それ以外は英語).
 ///
 /// # Returns
 ///
-/// 「`<name>` について」.
-pub fn about_label(name: &str) -> String {
-    format!("{name} について")
+/// 日本語なら「`<name>` について」, それ以外は "About `<name>`".
+pub fn about_label(name: &str, language: &str) -> String {
+    if language == "ja" {
+        format!("{name} について")
+    } else {
+        format!("About {name}")
+    }
 }
 
 /// メニューバーを作る (macOS のみ).
@@ -41,7 +46,13 @@ pub fn build<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<taur
     use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 
     let name = app.package_info().name.clone();
-    let about = MenuItem::with_id(app, ABOUT_ID, about_label(&name), true, None::<&str>)?;
+    let about = MenuItem::with_id(
+        app,
+        ABOUT_ID,
+        about_label(&name, &crate::locale::current_language()),
+        true,
+        None::<&str>,
+    )?;
     let submenu = Submenu::with_items(
         app,
         &name,

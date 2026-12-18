@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { LogEntry } from "../hooks/useOperationLog";
 import Modal from "./Modal";
+import { t } from "../i18n";
 
 /**
  * OperationLogDialog コンポーネントのプロパティ.
@@ -36,9 +37,9 @@ export default function OperationLogDialog({
   onClose,
 }: OperationLogDialogProps): ReactElement {
   return (
-    <Modal title="操作ログ" onClose={onClose}>
+    <Modal title={t("Operation log")} onClose={onClose}>
       <ul className="operation-log">
-        {entries.length === 0 && <li>ログはありません.</li>}
+        {entries.length === 0 && <li>{t("There is no log.")}</li>}
         {[...entries].reverse().map((entry, index) => (
           <li key={index} data-level={entry.level}>
             {formatTime(entry.time)} {entry.message}
@@ -46,7 +47,7 @@ export default function OperationLogDialog({
         ))}
       </ul>
       <button type="button" autoFocus onClick={onClose}>
-        閉じる
+        {t("Close")}
       </button>
     </Modal>
   );

@@ -1,11 +1,12 @@
 import type { ReactElement } from "react";
 import type { TaskState, TransferKind } from "../types";
+import { t } from "../../../i18n";
 
 /** 操作の種類ごとの, 表示に使う動詞. */
 const LABELS: Record<TransferKind, string> = {
-  copy: "コピー中",
-  move: "移動中",
-  delete: "削除中",
+  copy: "Copying",
+  move: "Moving",
+  delete: "Deleting",
 };
 
 /**
@@ -29,21 +30,17 @@ export default function BackgroundTaskBar({
   onCancel,
 }: BackgroundTaskBarProps): ReactElement {
   return (
-    <div
-      className="status-bar"
-      role="status"
-      aria-label="バックグラウンドの処理"
-    >
+    <div className="status-bar" role="status" aria-label={t("Background task")}>
       <span className="status-main" title={task.current}>
-        {LABELS[task.kind]}: {task.current || "準備中..."}
+        {t(LABELS[task.kind])}: {task.current || t("Preparing...")}
       </span>
       <progress
-        aria-label="進捗"
+        aria-label={t("Progress")}
         value={task.done}
         max={Math.max(task.total, 1)}
       />
       <button type="button" disabled={task.cancelling} onClick={onCancel}>
-        {task.cancelling ? "中断しています..." : "中断"}
+        {task.cancelling ? t("Cancelling...") : t("Abort")}
       </button>
     </div>
   );

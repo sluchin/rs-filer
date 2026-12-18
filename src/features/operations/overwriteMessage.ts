@@ -1,11 +1,14 @@
+import { t } from "../../i18n";
+
 /**
+import { t } from "../../i18n";
  * 名前の一覧を, 先頭の 3 件までにして, 続きがあれば「ほか」を付けます.
  *
  * @param names - 名前の一覧.
  * @returns 表示用の文字列 (例: `a, b, c ほか`).
  */
 function listNames(names: string[]): string {
-  const more = names.length > 3 ? " ほか" : "";
+  const more = names.length > 3 ? t(" and more") : "";
   return `${names.slice(0, 3).join(", ")}${more}`;
 }
 
@@ -26,9 +29,20 @@ export function overwriteMessage(
 ): string {
   const warning =
     stale.length > 0
-      ? ` 警告: ${stale.length} 件 (${listNames(stale)}) は, 配置先のほうが更新日時が新しく, 古いもので上書きすることになります.`
+      ? t(
+          " Warning: {n} items ({names}) are newer at the destination, so they would be overwritten by older ones.",
+          { n: String(stale.length), names: listNames(stale) },
+        )
       : "";
-  return `${conflicts.length} 件が既に存在します (${listNames(conflicts)}).${warning} 上書きして${label}しますか? (y/n)`;
+  return t(
+    "{n} items already exist ({names}).{warning} Overwrite and {verb}? (y/n)",
+    {
+      n: String(conflicts.length),
+      names: listNames(conflicts),
+      warning,
+      verb: label,
+    },
+  );
 }
 
 /**
@@ -47,7 +61,17 @@ export function nestedMessage(
   stale: boolean,
 ): string {
   const warning = stale
-    ? " 警告: 配置先のほうが更新日時が新しく, 古いもので上書きすることになります."
+    ? t(
+        " Warning: it is newer at the destination, so it would be overwritten by an older one.",
+      )
     : "";
-  return `「${name}」は既に存在します (${position}/${total}).${warning} 上書きしますか?`;
+  return t(
+    '"{name}" already exists ({position}/{total}).{warning} Overwrite?',
+    {
+      name,
+      position: String(position),
+      total: String(total),
+      warning,
+    },
+  );
 }

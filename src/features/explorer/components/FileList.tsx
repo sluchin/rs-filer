@@ -16,6 +16,7 @@ import {
 import { useVirtualRows } from "../hooks/useVirtualRows";
 import FileIcon from "./FileIcon";
 import FileItem from "./FileItem";
+import { t } from "../../../i18n";
 
 /**
  * 行の名前の列の前にある, アイコンの幅 (px). CSS の `.file-icon` (幅 16 + 左の余白 3 + 右の余白 2) と同じ.
@@ -62,17 +63,17 @@ const COLUMN_TEXT: Record<
   }
 > = {
   col_name: {
-    title: "ファイル名",
+    title: "File name",
     cell: (f) => f.name,
     extra: ICON_COLUMN_WIDTH,
   },
-  col_size: { title: "サイズ", cell: (f) => formatSize(f), extra: 0 },
+  col_size: { title: "Size", cell: (f) => formatSize(f), extra: 0 },
   col_date: {
-    title: "更新日時",
+    title: "Modified",
     cell: (f) => formatDate(f.modified),
     extra: 0,
   },
-  col_attr: { title: "属性", cell: (f) => formatAttributes(f), extra: 0 },
+  col_attr: { title: "Attributes", cell: (f) => formatAttributes(f), extra: 0 },
 };
 
 /**
@@ -271,7 +272,7 @@ export default function FileList({
     (column: ColumnName): number => {
       const { title, cell, extra } = COLUMN_TEXT[column];
       const widest = Math.max(
-        measureTextWidth(title),
+        measureTextWidth(t(title)),
         ...files.map((f) => measureTextWidth(cell(f)) + extra),
       );
       return Math.max(Math.ceil(widest) + CELL_PADDING, minWidthOf(column));
@@ -480,18 +481,18 @@ export default function FileList({
           }}
         >
           <span className="col-name" style={headerNameStyle}>
-            ファイル名
+            {t("File name")}
           </span>
           {showDetails && (
             <>
               <span className="col-size" style={colSizeStyle}>
-                サイズ
+                {t("Size")}
               </span>
               <span className="col-date" style={colDateStyle}>
-                更新日時
+                {t("Modified")}
               </span>
               <span className="col-attr" style={colAttrStyle}>
-                属性
+                {t("Attributes")}
               </span>
             </>
           )}

@@ -40,6 +40,7 @@ describe("StatusBar", () => {
     );
 
     const long = "Failed to read /a/very/long/path: Permission denied";
+    const translated = "Failed to read /a/very/long/path: 権限がありません";
     rerender(
       <StatusBar
         error={long}
@@ -52,8 +53,8 @@ describe("StatusBar", () => {
 
     const main = container.querySelector(".status-main");
     expect(main).toHaveClass("status-error");
-    expect(main).toHaveTextContent(`エラー: ${long}`);
-    expect(main).toHaveAttribute("title", `エラー: ${long}`);
+    expect(main).toHaveTextContent(`エラー: ${translated}`);
+    expect(main).toHaveAttribute("title", `エラー: ${translated}`);
   });
 
   it("境界: ディスク容量が不明なときは, 容量の表示を出さないこと", () => {

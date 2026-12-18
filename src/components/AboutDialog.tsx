@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { AppInfo } from "../services/about";
 import Modal from "./Modal";
+import { t } from "../i18n";
 
 /** アプリの名前 (メニューの「〜について」の項目に出す). */
 export const APP_NAME = "rsfiler";
@@ -30,17 +31,17 @@ export default function AboutDialog({
   onClose,
 }: AboutDialogProps): ReactElement {
   return (
-    <Modal title={`${info.name} について`} onClose={onClose}>
+    <Modal title={t("About {name}", { name: info.name })} onClose={onClose}>
       <dl className="about">
-        <dt>バージョン</dt>
+        <dt>{t("Version")}</dt>
         <dd>{info.version}</dd>
-        <dt>ライセンス</dt>
+        <dt>{t("License")}</dt>
         <dd>{LICENSE}</dd>
-        <dt>リポジトリ</dt>
+        <dt>{t("Repository")}</dt>
         <dd>{REPOSITORY}</dd>
       </dl>
       <button type="button" autoFocus onClick={onClose}>
-        閉じる
+        {t("Close")}
       </button>
     </Modal>
   );

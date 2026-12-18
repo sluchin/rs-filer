@@ -6,6 +6,7 @@ import {
 } from "react";
 import Minibuffer from "../../../components/Minibuffer";
 import type { DialogState } from "../types";
+import { t } from "../../../i18n";
 
 /**
  * OperationDialog コンポーネントのプロパティ.
@@ -61,7 +62,7 @@ function PromptBody({
     <form onSubmit={handleSubmit} style={{ display: "flex", gap: "0.5rem" }}>
       <input
         type="text"
-        aria-label="名前"
+        aria-label={t("Name")}
         autoFocus
         value={value}
         onChange={(e) => setValue(e.target.value)}
@@ -76,7 +77,7 @@ function PromptBody({
       />
       <button type="submit">OK</button>
       <button type="button" onClick={onClose}>
-        キャンセル
+        {t("Cancel")}
       </button>
     </form>
   );
@@ -111,10 +112,10 @@ function ConfirmBody({
       <p style={{ margin: "0 0 0.75rem 0" }}>{dialog.message}</p>
       <div style={{ display: "flex", gap: "0.5rem" }}>
         <button type="button" autoFocus onClick={dialog.onConfirm}>
-          はい
+          {t("Yes")}
         </button>
         <button type="button" onClick={onClose}>
-          いいえ
+          {t("No")}
         </button>
       </div>
     </div>

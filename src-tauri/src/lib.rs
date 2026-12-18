@@ -5,6 +5,8 @@
 
 /// フロントエンドと通信する IPC コマンドを提供するモジュール.
 pub mod commands;
+/// 画面の言語を、環境変数から決めるモジュール.
+pub mod locale;
 /// 標準エラー出力とログファイルへのログ出力を設定するモジュール.
 pub mod logging;
 /// ネイティブのメニューバーを作るモジュール (macOS のみ).
@@ -31,6 +33,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::info::get_item_info,
             commands::info::dir_stats,
             commands::fs::get_home_dir,
+            locale::ui_language,
             commands::ops::create_directory,
             commands::ops::create_file,
             commands::ops::rename_item,

@@ -1,4 +1,5 @@
 import type { FileEntry, SortKey, SortOption } from "./types";
+import { t } from "../../i18n";
 
 /**
  * 表示の絞り込み・並べ替えに使う設定.
@@ -26,10 +27,10 @@ export const SORT_CYCLE: SortOption[] = [
 
 /** ソートの基準の表示名. */
 const SORT_LABELS: Record<SortKey, string> = {
-  name: "名前",
-  ext: "拡張子",
-  size: "サイズ",
-  date: "更新日時",
+  name: "Name",
+  ext: "Extension",
+  size: "Size",
+  date: "Modified",
 };
 
 /**
@@ -39,7 +40,7 @@ const SORT_LABELS: Record<SortKey, string> = {
  * @returns 表示用の文字列.
  */
 export function sortLabel(sort: SortOption): string {
-  return `${SORT_LABELS[sort.key]} ${sort.desc ? "↓" : "↑"}`;
+  return `${t(SORT_LABELS[sort.key])} ${sort.desc ? "↓" : "↑"}`;
 }
 
 /**

@@ -8,6 +8,7 @@ import { getParentPath } from "../../../utils/path";
 import QuickFilterBar from "../../search/components/QuickFilterBar";
 import FileList from "./FileList";
 import PathBar from "./PathBar";
+import { t } from "../../../i18n";
 
 /**
  * Pane コンポーネントのプロパティ.
@@ -108,11 +109,19 @@ function Pane({
       )}
       {state.search !== null && (
         <div className="search-banner" role="status">
-          {`${state.search.kind === "name" ? "名前の検索" : "内容の検索"}: ${
-            state.search.query
-          } (${state.files.length} 件${
-            state.search.truncated ? ", 上限で打ち切り" : ""
-          }) — Esc で戻る`}
+          {t(
+            state.search.truncated
+              ? "{kind}: {query} ({n} items, truncated at the limit) — Esc to return"
+              : "{kind}: {query} ({n} items) — Esc to return",
+            {
+              kind:
+                state.search.kind === "name"
+                  ? t("Name search")
+                  : t("Content search"),
+              query: state.search.query,
+              n: String(state.files.length),
+            },
+          )}
         </div>
       )}
       <FileList

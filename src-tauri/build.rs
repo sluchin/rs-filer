@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "get_item_info",
     "dir_stats",
     "get_home_dir",
+    "ui_language",
     "create_directory",
     "create_file",
     "rename_item",

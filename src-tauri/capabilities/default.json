@@ -15,6 +15,7 @@
     "allow-get-item-info",
     "allow-dir-stats",
     "allow-get-home-dir",
+    "allow-ui-language",
     "allow-create-directory",
     "allow-create-file",
     "allow-rename-item",

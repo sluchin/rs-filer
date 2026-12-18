@@ -2,6 +2,7 @@ import { useState, type ReactElement } from "react";
 import Minibuffer from "../../../components/Minibuffer";
 import { commandNames, resolveCommandName } from "../commandNames";
 import { commonPrefix } from "../../../utils/strings";
+import { t } from "../../../i18n";
 
 /** 一度に表示する候補の最大件数. */
 const MAX_SUGGESTIONS = 20;
@@ -69,17 +70,17 @@ export default function CommandPalette({
     } else if (matches.length === 1) {
       execute(matches[0]);
     } else if (matches.length === 0) {
-      setMessage("該当するコマンドがありません.");
+      setMessage(t("No matching command."));
     } else {
-      setMessage(`${matches.length} 件が一致しています.`);
+      setMessage(t("{n} items match.", { n: String(matches.length) }));
     }
   };
 
   return (
-    <Minibuffer title="コマンドの実行" onClose={onClose}>
+    <Minibuffer title={t("Run a command")} onClose={onClose}>
       <input
         type="text"
-        aria-label="コマンド名"
+        aria-label={t("Command name")}
         autoFocus
         value={value}
         onChange={(e) => {
@@ -110,7 +111,7 @@ export default function CommandPalette({
         style={{ width: "100%", boxSizing: "border-box" }}
       />
       {candidates.length > 0 && (
-        <ul className="palette-candidates" aria-label="候補">
+        <ul className="palette-candidates" aria-label={t("Candidates")}>
           {candidates.map((name) => (
             <li key={name}>{name}</li>
           ))}

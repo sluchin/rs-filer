@@ -112,6 +112,14 @@ export const commands = {
 	 */
 	getHomeDir: () => __TAURI_INVOKE<string>("get_home_dir"),
 	/**
+	 *  画面の言語を返すコマンド. フロントエンドは、これで、表示する言語を決めます.
+	 * 
+	 *  # Returns
+	 * 
+	 *  言語の符号 (`ja`, `en` など).
+	 */
+	uiLanguage: () => __TAURI_INVOKE<string>("ui_language"),
+	/**
 	 *  指定ディレクトリの直下に新しいディレクトリを作成します.
 	 * 
 	 *  # Arguments

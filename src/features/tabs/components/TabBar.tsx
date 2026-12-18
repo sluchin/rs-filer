@@ -8,6 +8,7 @@ import {
 import ContextMenu from "../../../components/ContextMenu";
 import FileIcon from "../../explorer/components/FileIcon";
 import type { TabInfo } from "../hooks/useTabs";
+import { t } from "../../../i18n";
 
 /**
  * TabBar コンポーネントのプロパティ.
@@ -190,7 +191,7 @@ export default function TabBar({
                 type="button"
                 tabIndex={-1}
                 className="tab-close"
-                aria-label={`タブを閉じる: ${tab.label}`}
+                aria-label={t("Close tab: {label}", { label: tab.label })}
                 onClick={() => onClose(i)}
               >
                 ×
@@ -203,7 +204,7 @@ export default function TabBar({
         type="button"
         tabIndex={-1}
         className="tab-new"
-        aria-label="新しいタブ"
+        aria-label={t("New tab")}
         onClick={onNew}
       >
         +
@@ -214,13 +215,13 @@ export default function TabBar({
           x={menu.x}
           y={menu.y}
           items={[
-            { label: "このタブを閉じる", onSelect: () => onClose(menu.index) },
+            { label: t("Close this tab"), onSelect: () => onClose(menu.index) },
             {
-              label: "右のタブを全て閉じる",
+              label: t("Close all tabs to the right"),
               onSelect: () => onCloseRight(menu.index),
             },
             {
-              label: "他のタブを全て閉じる",
+              label: t("Close all other tabs"),
               onSelect: () => onCloseOthers(menu.index),
             },
           ]}

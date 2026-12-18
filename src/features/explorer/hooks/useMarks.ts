@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { compilePattern } from "../view";
 import type { FileEntry, PaneId, PaneState } from "../types";
+import { t } from "../../../i18n";
 
 /**
  * マーク (複数選択) と, 削除の印 (Emacs の Dired の `D`) を扱うフック.
@@ -127,7 +128,7 @@ export function useMarks(
         const matches = compilePattern(pattern.trim());
         addMarks(kind, (f) => matches(f.name));
       } catch (e) {
-        setError(`パターンが不正です: ${String(e)}`);
+        setError(t("Invalid pattern: {error}", { error: String(e) }));
       }
     },
     [addMarks, setError],

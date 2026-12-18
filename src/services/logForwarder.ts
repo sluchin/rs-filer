@@ -4,6 +4,7 @@ import {
   type FrontendLogEntry,
   type LogLevel,
 } from "./tauriApi";
+import { t } from "../i18n";
 
 /** バックエンドへ転送する対象の, `loglevel` のメソッド名. */
 const FORWARDABLE_LEVELS: readonly string[] = [
@@ -31,7 +32,10 @@ function truncate(message: string): string {
     return message;
   }
   const omitted = message.length - MAX_MESSAGE_LENGTH;
-  return `${message.slice(0, MAX_MESSAGE_LENGTH)}... (${omitted} 文字を省略)`;
+  return t("{text}... ({count} characters omitted)", {
+    text: message.slice(0, MAX_MESSAGE_LENGTH),
+    count: String(omitted),
+  });
 }
 
 /**

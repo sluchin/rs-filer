@@ -1,12 +1,13 @@
 import type { ReactElement } from "react";
 import Modal from "../../../components/Modal";
 import type { TaskState, TransferKind } from "../types";
+import { t } from "../../../i18n";
 
 /** 操作の種類ごとの, 見出し. */
 const TITLES: Record<TransferKind, string> = {
-  copy: "コピー中",
-  move: "移動中",
-  delete: "削除中",
+  copy: "Copying",
+  move: "Moving",
+  delete: "Deleting",
 };
 
 /**
@@ -34,7 +35,11 @@ export default function TaskProgressModal({
   onBackground,
 }: TaskProgressModalProps): ReactElement {
   return (
-    <Modal title={TITLES[task.kind]} onClose={onCancel} closeOnBackdrop={false}>
+    <Modal
+      title={t(TITLES[task.kind])}
+      onClose={onCancel}
+      closeOnBackdrop={false}
+    >
       <div
         onKeyDown={(e) => {
           if (e.ctrlKey && e.key === "g") {
@@ -43,9 +48,9 @@ export default function TaskProgressModal({
           }
         }}
       >
-        <p className="task-current">{task.current || "準備中..."}</p>
+        <p className="task-current">{task.current || t("Preparing...")}</p>
         <progress
-          aria-label="進捗"
+          aria-label={t("Progress")}
           className="task-progress"
           value={task.done}
           max={Math.max(task.total, 1)}
@@ -57,10 +62,10 @@ export default function TaskProgressModal({
             disabled={task.cancelling}
             onClick={onCancel}
           >
-            {task.cancelling ? "中断しています..." : "中断 (C-g)"}
+            {task.cancelling ? t("Cancelling...") : t("Cancel (C-g)")}
           </button>{" "}
           <button type="button" onClick={onBackground}>
-            バックグラウンド
+            {t("Background")}
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import Modal from "../../../components/Modal";
 import { COMMAND_DESCRIPTIONS } from "../commandNames";
 import { reverseKeymap, type Keymap } from "../keymap";
 import type { Command } from "../types";
+import { t } from "../../../i18n";
 
 /**
  * HelpDialog コンポーネントのプロパティ.
@@ -36,14 +37,14 @@ export default function HelpDialog({
   const commands = Object.keys(COMMAND_DESCRIPTIONS) as Command[];
 
   return (
-    <Modal title="コマンド一覧" onClose={onClose}>
+    <Modal title={t("Commands")} onClose={onClose}>
       <div className="help-table-scroll">
         <table className="help-table">
           <thead>
             <tr>
-              <th>キー</th>
-              <th>コマンド</th>
-              <th>説明</th>
+              <th>{t("Key")}</th>
+              <th>{t("Command")}</th>
+              <th>{t("Description")}</th>
             </tr>
           </thead>
           <tbody>
@@ -51,18 +52,18 @@ export default function HelpDialog({
               <tr key={command}>
                 <td>{(keysByCommand[command] ?? []).join(" / ")}</td>
                 <td>{command}</td>
-                <td>{COMMAND_DESCRIPTIONS[command]}</td>
+                <td>{t(COMMAND_DESCRIPTIONS[command])}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="help-aliases">
-        別名 (コマンドパレットで入力可):{" "}
+        {t("Aliases (enter in the command palette):")}{" "}
         {ALIASES.map(([alias, command]) => `${alias}→${command}`).join(", ")}
       </p>
       <button type="button" autoFocus onClick={onClose}>
-        閉じる
+        {t("Close")}
       </button>
     </Modal>
   );

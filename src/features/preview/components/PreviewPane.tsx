@@ -4,6 +4,7 @@ import type { PreviewState } from "../types";
 import BinaryPreview from "./BinaryPreview";
 import ImagePreview from "./ImagePreview";
 import TextPreview from "./TextPreview";
+import { t } from "../../../i18n";
 
 /**
  * PreviewPane コンポーネントのプロパティ.
@@ -23,10 +24,12 @@ interface PreviewPaneProps {
  */
 function Body({ name, state }: PreviewPaneProps): ReactElement {
   if (state.status === "idle") {
-    return <p className="preview-message">プレビューできる項目がありません.</p>;
+    return (
+      <p className="preview-message">{t("There is nothing to preview.")}</p>
+    );
   }
   if (state.status === "loading") {
-    return <p className="preview-message">読み込み中...</p>;
+    return <p className="preview-message">{t("Loading...")}</p>;
   }
   if (state.status === "error") {
     return <p className="preview-message">{state.message}</p>;
@@ -56,7 +59,7 @@ export default function PreviewPane({
       ? [
           state.preview.kind === "text" ? state.preview.encoding : null,
           formatDiskSize(state.preview.size),
-          state.preview.truncated ? "先頭のみ" : null,
+          state.preview.truncated ? t("Beginning only") : null,
         ]
           .filter(Boolean)
           .join(" / ")

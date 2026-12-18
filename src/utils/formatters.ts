@@ -1,4 +1,5 @@
 import type { FileEntry } from "../features/explorer/types";
+import { t } from "../i18n";
 
 /**
  * 数値を 2 桁にゼロ埋めします.
@@ -112,6 +113,6 @@ export function formatDiskSize(bytes: number): string {
  * @returns 整形した文字列.
  */
 export function formatBytesDetail(bytes: number): string {
-  const exact = `${bytes.toLocaleString("en-US")} バイト`;
+  const exact = t("{n} bytes", { n: bytes.toLocaleString("en-US") });
   return bytes >= 1024 ? `${exact} (${formatDiskSize(bytes)})` : exact;
 }

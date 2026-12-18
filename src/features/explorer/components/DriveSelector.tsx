@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import Minibuffer from "../../../components/Minibuffer";
+import { t } from "../../../i18n";
 
 /**
  * DriveSelector コンポーネントのプロパティ.
@@ -25,7 +26,7 @@ export default function DriveSelector({
   onClose,
 }: DriveSelectorProps): ReactElement {
   return (
-    <Minibuffer title="ドライブの選択" onClose={onClose}>
+    <Minibuffer title={t("Select a drive")} onClose={onClose}>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
         {drives.map((root, index) => (
           <button

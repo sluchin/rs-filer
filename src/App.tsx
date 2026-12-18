@@ -65,6 +65,7 @@ import {
   type CopyKind,
   type CopyTarget,
 } from "./features/explorer/copyText";
+import { t } from "./i18n";
 
 // バックエンドのログファイルにも残すため, コンソールへの出力に加えて IPC 経由で転送する.
 installLogForwarding();
@@ -296,7 +297,7 @@ export default function App(): ReactElement {
     (target: CopyTarget, kind: CopyKind): void => {
       const text = copyTextOf(target, kind);
       copyTextToClipboard(text)
-        .then(() => notifyDone(`コピーしました: ${text}`))
+        .then(() => notifyDone(t("Copied: {text}", { text })))
         .catch((e) => reportError(String(e)));
     },
     [notifyDone, reportError],
@@ -505,8 +506,8 @@ export default function App(): ReactElement {
         paneId={paneId}
         isActive={activePane === paneId}
         bookmarks={favorites.favorites}
-        title="お気に入り"
-        emptyText="登録されていません."
+        title={t("Favorites")}
+        emptyText={t("Nothing is registered.")}
         isFiles
         onActivate={() => setActivePane(paneId)}
         onSelect={(path) => {
@@ -551,9 +552,9 @@ export default function App(): ReactElement {
         paneId={paneId}
         isActive={activePane === paneId}
         bookmarks={recentFiles.files}
-        title="最近開いたファイル"
+        title={t("Recent files")}
         isFiles
-        emptyText="開いたファイルはありません."
+        emptyText={t("No files have been opened.")}
         onActivate={() => setActivePane(paneId)}
         onSelect={(path) => {
           closeRecentFiles(paneId);
@@ -750,23 +751,33 @@ export default function App(): ReactElement {
           y={copyMenu.y}
           items={[
             ...(copyMenu.onOpen
-              ? [{ label: "ファイルを開く", onSelect: copyMenu.onOpen }]
+              ? [{ label: t("Open file"), onSelect: copyMenu.onOpen }]
               : []),
             ...copyChoicesOf(copyMenu.target).map(({ kind, label }) => ({
               label,
               onSelect: () => copyText(copyMenu.target, kind),
             })),
             ...(copyMenu.onReveal
-              ? [{ label: "ディレクトリへ移動", onSelect: copyMenu.onReveal }]
+              ? [
+                  {
+                    label: t("Go to the directory"),
+                    onSelect: copyMenu.onReveal,
+                  },
+                ]
               : []),
             ...(copyMenu.onRemove
-              ? [{ label: "一覧から削除", onSelect: copyMenu.onRemove }]
+              ? [
+                  {
+                    label: t("Remove from the list"),
+                    onSelect: copyMenu.onRemove,
+                  },
+                ]
               : []),
             ...(copyMenu.noDuplicate
               ? []
               : [
                   {
-                    label: "複製",
+                    label: t("Duplicate"),
                     onSelect: () => transfer.duplicatePath(copyMenu.target),
                   },
                 ]),
@@ -790,11 +801,15 @@ export default function App(): ReactElement {
         }
         info={[
           sortLabel(activeState.sort),
-          `マーク: ${activeState.marks.length}`,
+          t("Marks: {n}", { n: String(activeState.marks.length) }),
           ...(activeState.flags.length > 0
-            ? [`削除の印: ${activeState.flags.length}`]
+            ? [
+                t("Deletion flags: {n}", {
+                  n: String(activeState.flags.length),
+                }),
+              ]
             : []),
-          ...(activeState.showHidden ? [] : ["隠しファイル非表示"]),
+          ...(activeState.showHidden ? [] : [t("Hidden files are not shown")]),
         ].join(" / ")}
         disk={disk}
       />

@@ -7,6 +7,7 @@ import { useScrollToEnd } from "../../../hooks/useScrollToEnd";
 import { fileKind } from "../../../utils/fileKind";
 import { getParentPath } from "../../../utils/path";
 import type { CopyKind, CopyTarget } from "../../explorer/copyText";
+import { t } from "../../../i18n";
 
 /**
  * TreePane コンポーネントのプロパティ.
@@ -286,7 +287,7 @@ export default function TreePane({
         <ul role="tree" className="file-rows">
           {rows.length === 0 && (
             <li className="file-row">
-              <span className="col-name">(空)</span>
+              <span className="col-name">{t("(empty)")}</span>
             </li>
           )}
           {rows.map(({ node, depth }) => (

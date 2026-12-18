@@ -27,6 +27,7 @@ import {
   runExternalCommand,
 } from "../../../services/tauriApi";
 import type { Command } from "../types";
+import { t } from "../../../i18n";
 
 /** この機能のロガー. */
 const log = loglevel.getLogger("keybindings");
@@ -157,7 +158,7 @@ export function useCommandDispatcher(
   const copyCursorText = (kind: CopyKind): void => {
     const file = active.files[active.selectedIndex];
     if (!file) {
-      reportError("対象の項目が選択されていません.");
+      reportError(t("No item is selected."));
       return;
     }
     copyText({ path: file.path, name: file.name, isDir: file.is_dir }, kind);
@@ -264,7 +265,7 @@ export function useCommandDispatcher(
       case "contextMenu": {
         const file = active.files[active.selectedIndex];
         if (!file) {
-          reportError("対象の項目が選択されていません.");
+          reportError(t("No item is selected."));
           break;
         }
         // カーソルの行の左下に, メニューを出す (行が見つからなければ, 画面の左上).
@@ -304,7 +305,7 @@ export function useCommandDispatcher(
         break;
       case "flagPattern":
         operations.openPrompt(
-          "パターンで削除の印 (例: *.tmp または /正規表現/)",
+          t("Flag for deletion by pattern (e.g. *.tmp or /regex/)"),
           marks.flagPattern,
         );
         break;
@@ -337,7 +338,7 @@ export function useCommandDispatcher(
         break;
       case "markPattern":
         operations.openPrompt(
-          "パターンでマーク (例: *.txt または /正規表現/)",
+          t("Mark by pattern (e.g. *.txt or /regex/)"),
           marks.markPattern,
         );
         break;
@@ -356,7 +357,7 @@ export function useCommandDispatcher(
         break;
       case "findNameDired":
         operations.openPrompt(
-          "find-name-dired (名前の一部か、ワイルドカード *.txt)",
+          t("find-name-dired (part of a name, or a wildcard such as *.txt)"),
           (query) =>
             searchPane(
               activePane,
@@ -370,7 +371,7 @@ export function useCommandDispatcher(
         break;
       case "findGrepDired":
         operations.openPrompt(
-          "find-grep-dired (ファイルの中身の正規表現)",
+          t("find-grep-dired (a regular expression for the file contents)"),
           (query) =>
             searchPane(
               activePane,
@@ -426,7 +427,7 @@ export function useCommandDispatcher(
         // selectedIndex が -1 のときは, `..` の行にカーソルがある (対象の項目がない).
         const file = active.files[active.selectedIndex];
         if (!file || file.is_dir) {
-          reportError("お気に入りに登録するファイルを選んでください.");
+          reportError(t("Select a file to add to the favorites."));
           break;
         }
         favorites.addFavorite(file.path);
@@ -448,11 +449,11 @@ export function useCommandDispatcher(
         break;
       case "externalCommand":
         operations.openPrompt(
-          "外部コマンド実行 (例: xdg-open %f)",
+          t("Run an external command (e.g. xdg-open %f)"),
           (command) => {
             const paths = targetsOf(active).map((f) => f.path);
             if (paths.length === 0) {
-              reportError("対象の項目が選択されていません.");
+              reportError(t("No item is selected."));
               return;
             }
             runExternalCommand(command, paths).catch((e) =>

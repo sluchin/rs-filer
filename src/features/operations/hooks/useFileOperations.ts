@@ -11,6 +11,7 @@ import {
 import type { PaneDeps } from "../../explorer/hooks/useFileList";
 import type { FileEntry } from "../../explorer/types";
 import type { ChoiceOption, DialogState } from "../types";
+import { t } from "../../../i18n";
 
 /** 展開できるアーカイブの名前 (拡張子). 展開先の名前の初期値は, これを除いたもの. */
 const ARCHIVE_EXTENSION = /\.(zip|tar|tar\.gz|tgz)$/i;
@@ -134,7 +135,7 @@ export function useFileOperations(
     const state = activePane === "left" ? leftPane : rightPane;
     const file = state.files[state.selectedIndex];
     if (!file) {
-      setError("対象の項目が選択されていません.");
+      setError(t("No item is selected."));
     }
     return file;
   }, [activePane, leftPane, rightPane, setError]);
@@ -170,7 +171,7 @@ export function useFileOperations(
 
   /** 新しいディレクトリの名前を入力させて作成します. */
   const startMkdir = useCallback(
-    (): void => startCreate("新規ディレクトリ作成", createDirectory),
+    (): void => startCreate(t("Create a new directory"), createDirectory),
     [startCreate],
   );
 
@@ -185,7 +186,7 @@ export function useFileOperations(
     (parent: string, onCreated: (name: string) => void): void => {
       const pane = activePane;
       const listPath = (pane === "left" ? leftPane : rightPane).currentPath;
-      const title = "新規ディレクトリ作成";
+      const title = t("Create a new directory");
       setDialog({
         kind: "prompt",
         title,
@@ -206,7 +207,7 @@ export function useFileOperations(
 
   /** 新しい空ファイルの名前を入力させて作成します. */
   const startTouch = useCallback(
-    (): void => startCreate("新規ファイル作成", createFile),
+    (): void => startCreate(t("Create a new file"), createFile),
     [startCreate],
   );
 
@@ -220,14 +221,14 @@ export function useFileOperations(
     const dir = (pane === "left" ? leftPane : rightPane).currentPath;
     setDialog({
       kind: "prompt",
-      title: "名前の変更",
+      title: t("Rename"),
       initialValue: file.name,
       onSubmit: (name) => {
         setDialog(null);
         if (name.trim() === file.name) {
           return;
         }
-        attempt("名前の変更", async () => {
+        attempt(t("Rename"), async () => {
           await renameItem(file.path, name);
           await loadDirectory(pane, dir, { selectName: name.trim() });
         });
@@ -254,14 +255,14 @@ export function useFileOperations(
       const listPath = (pane === "left" ? leftPane : rightPane).currentPath;
       setDialog({
         kind: "prompt",
-        title: "名前の変更",
+        title: t("Rename"),
         initialValue: currentName,
         onSubmit: (name) => {
           setDialog(null);
           if (name.trim() === currentName) {
             return;
           }
-          attempt("名前の変更", async () => {
+          attempt(t("Rename"), async () => {
             await renameItem(path, name);
             await loadDirectory(pane, listPath, { keepCursor: true });
             onRenamed(name.trim());
@@ -284,18 +285,18 @@ export function useFileOperations(
     }
     const extension = file.is_dir ? null : ARCHIVE_EXTENSION.exec(file.name);
     if (!extension) {
-      setError(`展開できるアーカイブではありません: ${file.name}`);
+      setError(t("Not an extractable archive: {name}", { name: file.name }));
       return;
     }
     const pane = activePane;
     const dir = (pane === "left" ? leftPane : rightPane).currentPath;
     setDialog({
       kind: "prompt",
-      title: "展開先",
+      title: t("Extract to"),
       initialValue: file.name.slice(0, extension.index),
       onSubmit: (name) => {
         setDialog(null);
-        attempt("アーカイブの展開", async () => {
+        attempt(t("Extract an archive"), async () => {
           await extractArchive(file.path, dir, name);
           await loadDirectory(pane, dir, { selectName: name.trim() });
         });
@@ -315,7 +316,7 @@ export function useFileOperations(
   const openExternal = useCallback((): void => {
     const file = selectedEntry();
     if (file) {
-      attempt("外部アプリで開く", async () => {
+      attempt(t("Open with an external app"), async () => {
         await openItem(file.path);
         if (!file.is_dir) {
           onFileOpened(file.path);
@@ -331,7 +332,7 @@ export function useFileOperations(
    */
   const openPath = useCallback(
     (path: string): void => {
-      void attempt("外部アプリで開く", async () => {
+      void attempt(t("Open with an external app"), async () => {
         await openItem(path);
         onFileOpened(path);
       });
@@ -343,7 +344,7 @@ export function useFileOperations(
   const openEditor = useCallback((): void => {
     const file = selectedEntry();
     if (file) {
-      attempt("エディタで開く", async () => {
+      attempt(t("Open in the editor"), async () => {
         await openInEditor(file.path);
         if (!file.is_dir) {
           onFileOpened(file.path);

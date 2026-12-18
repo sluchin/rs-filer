@@ -1,4 +1,7 @@
+import { t } from "../../i18n";
+
 /**
+import { t } from "../../i18n";
  * 文字としてコピーする対象 (ファイル一覧やツリーの 1 行).
  */
 export interface CopyTarget {
@@ -44,10 +47,12 @@ export function copyTextOf(target: CopyTarget, kind: CopyKind): string {
  */
 export function copyChoicesOf(target: CopyTarget): CopyChoice[] {
   return [
-    { kind: "fullPath", label: "フルパスをコピー" },
+    { kind: "fullPath", label: t("Copy the full path") },
     {
       kind: "name",
-      label: target.isDir ? "ディレクトリ名をコピー" : "ファイル名をコピー",
+      label: target.isDir
+        ? t("Copy the directory name")
+        : t("Copy the file name"),
     },
   ];
 }

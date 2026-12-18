@@ -205,7 +205,7 @@ fn test_home_dir_string_success() {
 fn test_home_dir_string_none_failure() {
     assert!(home_dir_string(None)
         .unwrap_err()
-        .contains("ホームディレクトリ"));
+        .contains("home directory"));
 }
 
 #[test]

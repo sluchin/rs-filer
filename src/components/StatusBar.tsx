@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import type { DiskSpace } from "../features/explorer/types";
 import { formatDiskSize } from "../utils/formatters";
+import { t, translateMessage } from "../i18n";
 
 /**
  * StatusBar コンポーネントのプロパティ.
@@ -34,7 +35,9 @@ export default function StatusBar({
   info,
   disk,
 }: StatusBarProps): ReactElement {
-  const main = error ? `エラー: ${error}` : (notice ?? currentName);
+  const main = error
+    ? t("Error: {error}", { error: translateMessage(error) })
+    : (notice ?? currentName);
   return (
     <div className="status-bar">
       <span

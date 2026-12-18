@@ -488,7 +488,7 @@ pub async fn search_directory(
         search_tree(&path, &query, show_hidden, max_results as usize)
     })
     .await
-    .map_err(|e| format!("再帰検索のスレッドが異常終了: {e}"))?;
+    .map_err(|e| format!("The recursive search thread terminated abnormally: {e}"))?;
     match &result {
         Ok(r) => log::debug!("再帰検索完了: {} ({} 件)", target, r.entries.len()),
         Err(e) => log::error!("再帰検索失敗: {} ({})", target, e),
@@ -527,7 +527,7 @@ pub async fn search_contents(
         grep_tree(&path, &pattern, show_hidden, max_results as usize)
     })
     .await
-    .map_err(|e| format!("内容の検索のスレッドが異常終了: {e}"))?;
+    .map_err(|e| format!("The content search thread terminated abnormally: {e}"))?;
     match &result {
         Ok(r) => log::debug!("内容の検索完了: {} ({} 件)", target, r.entries.len()),
         Err(e) => log::error!("内容の検索失敗: {} ({})", target, e),
@@ -559,7 +559,7 @@ pub fn get_home_dir() -> Result<String, String> {
 fn home_dir_string(home: Option<PathBuf>) -> Result<String, String> {
     home.map(|p| p.to_string_lossy().into_owned())
         .ok_or_else(|| {
-            let message = "ホームディレクトリを取得できませんでした.".to_string();
+            let message = "Could not get the home directory.".to_string();
             log::error!("{}", message);
             message
         })

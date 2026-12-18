@@ -4,6 +4,7 @@ import type { PaneId, PaneState } from "../../explorer/types";
 import { getBaseName } from "../../../utils/path";
 import { NO_OVERLAYS, type PaneOverlays } from "../../../hooks/useDialogs";
 import { loadConfig, saveLastPaths } from "../../../services/tauriApi";
+import { t } from "../../../i18n";
 
 const log = loglevel.getLogger("tabs");
 
@@ -233,7 +234,7 @@ export function useTabs({
    */
   const closeTab = (index = active): void => {
     if (saved.length === 1) {
-      notify("最後のタブは閉じられません");
+      notify(t("The last tab cannot be closed"));
       return;
     }
     const rest = saved.filter((_, i) => i !== index);
@@ -342,7 +343,10 @@ export function useTabs({
     const path = snapshot.left.currentPath;
     return {
       label: getBaseName(path) || path,
-      title: `左: ${path} / 右: ${snapshot.right.currentPath}`,
+      title: t("Left: {left} / Right: {right}", {
+        left: path,
+        right: snapshot.right.currentPath,
+      }),
       active: i === active,
     };
   });

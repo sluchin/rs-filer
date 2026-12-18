@@ -22,15 +22,16 @@ import type {
 import { nestedMessage, overwriteMessage } from "../overwriteMessage";
 import { formatDate } from "../../../utils/formatters";
 import { getBaseName, getParentPath, isSamePath } from "../../../utils/path";
+import { t } from "../../../i18n";
 
 /** この機能のロガー. */
 const log = loglevel.getLogger("operations");
 
 /** 操作の種類ごとの, 表示に使う動詞. */
 const LABELS: Record<TransferKind, string> = {
-  copy: "コピー",
-  move: "移動",
-  delete: "削除",
+  copy: "Copy",
+  move: "Move",
+  delete: "Delete",
 };
 
 /**
@@ -83,9 +84,14 @@ const SHOWN_SOURCES = 3;
 export function describeTransfer(request: TransferRequest): string {
   const shown = request.sources.slice(0, SHOWN_SOURCES).join(", ");
   const rest = request.sources.length - SHOWN_SOURCES;
-  const sources = rest > 0 ? `${shown} ほか ${rest} 件` : shown;
-  const dest = request.dest_dir ? ` → 先: ${request.dest_dir}` : "";
-  return `(元: ${sources}${dest})`;
+  const sources =
+    rest > 0
+      ? t("{shown} and {rest} more", { shown, rest: String(rest) })
+      : shown;
+  const dest = request.dest_dir
+    ? t(" → to: {dir}", { dir: request.dest_dir })
+    : "";
+  return t("(from: {sources}{dest})", { sources, dest });
 }
 
 /**
@@ -113,13 +119,19 @@ export async function describeOverwrites(
         getItemInfo(`${destDir.replace(/[\\/]$/, "")}${sep}${name}`),
       ]);
       parts.push(
-        `${name} 元 ${formatDate(from.modified)} / 先 ${formatDate(to.modified)}`,
+        t("{name} from {from} / to {to}", {
+          name,
+          from: formatDate(from.modified),
+          to: formatDate(to.modified),
+        }),
       );
     } catch {
       // 送り先が無い, または読めない対象は, 更新日時を出さない
     }
   }
-  return parts.length > 0 ? ` (上書き: ${parts.join(", ")})` : "";
+  return parts.length > 0
+    ? t(" (overwrite: {parts})", { parts: parts.join(", ") })
+    : "";
 }
 
 /**
@@ -167,10 +179,12 @@ export function useTransfer({
    */
   const run = useCallback(
     async (request: TransferRequest): Promise<void> => {
-      const label = LABELS[request.kind];
+      const label = t(LABELS[request.kind]);
       if (running !== null) {
         setError(
-          "別のコピー・移動・削除を実行中です. 終わってから実行してください.",
+          t(
+            "Another copy, move or delete is running. Run it after that finishes.",
+          ),
         );
         return;
       }
@@ -191,14 +205,24 @@ export function useTransfer({
         setError(null);
         const overwrites = await describeOverwrites(request);
         const summary = await runTransfer(request, (progress) =>
-          setTask((t) => (t ? { ...t, ...progress } : t)),
+          setTask((task) => (task ? { ...task, ...progress } : task)),
         );
         const count = request.sources.length;
         const where = describeTransfer(request);
         notify(
           summary.cancelled
-            ? `${label}を中断しました (${summary.processed}/${count} 件処理済み) ${where}`
-            : `${label}しました: ${summary.processed} 件 ${where}${overwrites}`,
+            ? t("{verb} cancelled ({done}/{total} items processed) {where}", {
+                verb: label,
+                done: String(summary.processed),
+                total: String(count),
+                where,
+              })
+            : t("{verb} done: {n} items {where}{overwrites}", {
+                verb: label,
+                n: String(summary.processed),
+                where,
+                overwrites,
+              }),
         );
       } catch (e) {
         log.error(`${label} 失敗: ${describeTransfer(request)}`, e);
@@ -271,7 +295,7 @@ export function useTransfer({
         }
         const item = nested[index];
         openChoice(
-          `${label}の上書き`,
+          t("Overwrite for {verb}", { verb: label }),
           nestedMessage(
             item.label,
             index + 1,
@@ -279,10 +303,10 @@ export function useTransfer({
             item.stale === true,
           ),
           [
-            { key: "y", label: "はい", run: () => ask(index + 1) },
+            { key: "y", label: t("Yes"), run: () => ask(index + 1) },
             {
               key: "n",
-              label: "いいえ",
+              label: t("No"),
               run: () => {
                 skip.push(item.source);
                 ask(index + 1);
@@ -290,7 +314,7 @@ export function useTransfer({
             },
             {
               key: "a",
-              label: "全て上書き",
+              label: t("Overwrite all"),
               run: () => void run({ ...request, skip }),
             },
           ],
@@ -313,12 +337,12 @@ export function useTransfer({
       destDir: string = source.currentPath,
     ): void => {
       if (items.length !== 1) {
-        setError("1 件だけコピーしてください.");
+        setError(t("Copy only one item."));
         return;
       }
       const [item] = items;
       openPrompt(
-        "名前を付けてコピー",
+        t("Copy with a new name"),
         (newName: string) => {
           run({
             kind: "copy",
@@ -369,17 +393,21 @@ export function useTransfer({
         overwrite: conflicts.length > 0,
         permanent: false,
       };
-      const label = LABELS[kind];
+      const label = t(LABELS[kind]);
       if (conflicts.length > 0) {
         openConfirm(
-          `${label}の上書き`,
+          t("Overwrite for {verb}", { verb: label }),
           overwriteMessage(label, conflicts, stale),
           () => runWithNestedConfirm(request, label),
         );
       } else if (alwaysConfirm) {
         openConfirm(
           label,
-          `${sources.length} 件を「${destDir}」へ${label}しますか? (y/n)`,
+          t('{verb} {n} items to "{dir}"? (y/n)', {
+            verb: label,
+            n: String(sources.length),
+            dir: destDir,
+          }),
           () => run(request),
         );
       } else {
@@ -399,7 +427,7 @@ export function useTransfer({
     async (kind: "copy" | "move", alwaysConfirm: boolean): Promise<void> => {
       const files = targetsOf(source);
       if (files.length === 0) {
-        setError("対象の項目が選択されていません.");
+        setError(t("No item is selected."));
         return;
       }
       if (source.currentPath === dest.currentPath) {
@@ -408,7 +436,9 @@ export function useTransfer({
           promptCopyAs(files);
         } else {
           setError(
-            "対向ペインが同じディレクトリです. 別のディレクトリを開いてください.",
+            t(
+              "The opposite pane has the same directory. Open a different directory.",
+            ),
           );
         }
         return;
@@ -437,12 +467,16 @@ export function useTransfer({
       onDone?: () => void,
     ): void => {
       const what =
-        items.length === 1 ? `「${items[0].name}」` : `${items.length} 件`;
+        items.length === 1
+          ? t('"{name}"', { name: items[0].name })
+          : t("{n} items", { n: String(items.length) });
       openConfirm(
-        permanent ? "完全に削除" : "ゴミ箱へ移動",
+        permanent ? t("Delete permanently") : t("Move to the trash"),
         permanent
-          ? `${what}を完全に削除しますか? 元に戻せません. (y/n)`
-          : `${what}をゴミ箱へ移動しますか? (y/n)`,
+          ? t("Permanently delete {what}? This cannot be undone. (y/n)", {
+              what,
+            })
+          : t("Move {what} to the trash? (y/n)", { what }),
         async () => {
           await run({
             kind: "delete",
@@ -467,7 +501,7 @@ export function useTransfer({
     (permanent: boolean): void => {
       const files = targetsOf(source);
       if (files.length === 0) {
-        setError("対象の項目が選択されていません.");
+        setError(t("No item is selected."));
         return;
       }
       confirmDelete(
@@ -485,7 +519,7 @@ export function useTransfer({
   const startDeleteFlagged = useCallback((): void => {
     const files = source.files.filter((f) => source.flags.includes(f.path));
     if (files.length === 0) {
-      notify("削除の印の付いた項目がありません (d で印を付ける)");
+      notify(t("No items are flagged for deletion (flag with d)"));
       return;
     }
     confirmDelete(
@@ -522,13 +556,13 @@ export function useTransfer({
   const copyToClipboard = useCallback((): void => {
     const files = targetsOf(source);
     if (files.length === 0) {
-      setError("対象の項目が選択されていません.");
+      setError(t("No item is selected."));
       return;
     }
     const paths = files.map((f) => f.path);
     copyFilesToClipboard(paths)
       .then(() => {
-        notify(`${files.length} 件をコピーしました`);
+        notify(t("Copied {n} items", { n: String(files.length) }));
       })
       .catch((e) => setError(String(e)));
   }, [source, setError, notify]);
@@ -544,7 +578,7 @@ export function useTransfer({
     }
 
     if (clipboardFiles.length === 0) {
-      setError("クリップボードが空です.");
+      setError(t("The clipboard is empty."));
       return;
     }
 
@@ -578,7 +612,7 @@ export function useTransfer({
       destDir: string,
     ): Promise<void> => {
       if (items.length !== 1) {
-        setError("1 件だけコピーしてください.");
+        setError(t("Copy only one item."));
         return;
       }
       const [item] = items;
@@ -611,7 +645,7 @@ export function useTransfer({
   const duplicateFile = useCallback((): void => {
     const files = targetsOf(source);
     if (files.length === 0) {
-      setError("対象の項目が選択されていません.");
+      setError(t("No item is selected."));
       return;
     }
     void backupCopy(files, source.currentPath);

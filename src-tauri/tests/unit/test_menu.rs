@@ -4,10 +4,11 @@
 
 use super::*;
 
-/// 項目の文字列は, 「<名前> について」になります.
+/// 項目の文字列は, 日本語なら「<名前> について」, それ以外は "About <名前>" になります.
 #[test]
 fn test_about_label_names_the_app() {
-    assert_eq!(about_label("rsfiler"), "rsfiler について");
+    assert_eq!(about_label("rsfiler", "ja"), "rsfiler について");
+    assert_eq!(about_label("rsfiler", "en"), "About rsfiler");
 }
 
 /// フロントエンド (`src/services/about.ts`) が受け取るイベントの名前と, 同じであることを確かめます.

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactElement } from "react";
 import ContextMenu from "./ContextMenu";
 import { APP_NAME } from "./AboutDialog";
+import { t } from "../i18n";
 
 /**
  * AppMenu コンポーネントのプロパティ.
@@ -50,7 +51,7 @@ export default function AppMenu({
         ref={buttonRef}
         type="button"
         className="app-menu-button"
-        aria-label="メニュー"
+        aria-label={t("Menu")}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         onClick={toggle}
@@ -63,9 +64,9 @@ export default function AppMenu({
           y={anchor.y}
           ignoreRef={buttonRef}
           items={[
-            { label: "新しいタブ", onSelect: onNewTab },
-            { label: "新しいウィンドウ", onSelect: onNewWindow },
-            { label: `${APP_NAME} について`, onSelect: onAbout },
+            { label: t("New tab"), onSelect: onNewTab },
+            { label: t("New window"), onSelect: onNewWindow },
+            { label: t("About {name}", { name: APP_NAME }), onSelect: onAbout },
           ]}
           onClose={() => setAnchor(null)}
         />

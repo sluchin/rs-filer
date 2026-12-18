@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { formatBytesDetail, formatDate } from "../../../utils/formatters";
 import type { InfoState, ItemInfo, ItemKind, StatsState } from "../types";
+import { t } from "../../../i18n";
 
 /**
  * InfoPane コンポーネントのプロパティ.
@@ -14,10 +15,10 @@ interface InfoPaneProps {
 
 /** 種類の表示名. */
 const KIND_LABELS: Record<ItemKind, string> = {
-  file: "ファイル",
-  dir: "ディレクトリ",
-  symlink: "シンボリックリンク",
-  other: "その他",
+  file: "File",
+  dir: "Directory",
+  symlink: "Symbolic link",
+  other: "Other",
 };
 
 /**
@@ -41,18 +42,23 @@ function statsText(stats: StatsState): string | null {
     return null;
   }
   if (stats.status === "loading") {
-    return "計算中...";
+    return t("Calculating...");
   }
   if (stats.status === "error") {
     return stats.message;
   }
   const { files, dirs, bytes, errors, complete } = stats.stats;
   const notes = [
-    complete ? null : "途中まで (時間または数の上限)",
-    errors > 0 ? `読めない項目 ${errors} 件` : null,
+    complete ? null : t("Partial (time or count limit)"),
+    errors > 0 ? t("{n} unreadable items", { n: String(errors) }) : null,
   ].filter(Boolean);
   const suffix = notes.length > 0 ? ` (${notes.join(", ")})` : "";
-  return `ファイル ${files.toLocaleString("en-US")} / ディレクトリ ${dirs.toLocaleString("en-US")} / ${formatBytesDetail(bytes)}${suffix}`;
+  return t("Files {files} / Directories {dirs} / {size}{suffix}", {
+    files: files.toLocaleString("en-US"),
+    dirs: dirs.toLocaleString("en-US"),
+    size: formatBytesDetail(bytes),
+    suffix,
+  });
 }
 
 /**
@@ -65,42 +71,47 @@ function statsText(stats: StatsState): string | null {
 export function infoRows(info: ItemInfo, stats: StatsState): InfoRow[] {
   const isDir = info.kind === "dir";
   const attributes = [
-    info.readonly ? "読み取り専用" : null,
-    info.hidden ? "隠し" : null,
+    info.readonly ? t("Read-only") : null,
+    info.hidden ? t("Hidden") : null,
   ].filter(Boolean);
   const candidates: (InfoRow | null)[] = [
-    { label: "名前", value: info.name },
-    { label: "場所", value: info.path },
-    { label: "種類", value: KIND_LABELS[info.kind] },
+    { label: t("Name"), value: info.name },
+    { label: t("Location"), value: info.path },
+    { label: t("Type"), value: t(KIND_LABELS[info.kind]) },
     info.symlink_target !== null
-      ? { label: "リンク先", value: info.symlink_target }
+      ? { label: t("Link target"), value: info.symlink_target }
       : null,
-    info.extension !== null ? { label: "拡張子", value: info.extension } : null,
-    isDir ? null : { label: "サイズ", value: formatBytesDetail(info.size) },
+    info.extension !== null
+      ? { label: t("Extension"), value: info.extension }
+      : null,
+    isDir ? null : { label: t("Size"), value: formatBytesDetail(info.size) },
     info.modified !== null
-      ? { label: "更新日時", value: formatDate(info.modified) }
+      ? { label: t("Modified"), value: formatDate(info.modified) }
       : null,
     info.created !== null
-      ? { label: "作成日時", value: formatDate(info.created) }
+      ? { label: t("Created"), value: formatDate(info.created) }
       : null,
     info.accessed !== null
-      ? { label: "アクセス日時", value: formatDate(info.accessed) }
+      ? { label: t("Accessed"), value: formatDate(info.accessed) }
       : null,
     {
-      label: "属性",
-      value: attributes.length > 0 ? attributes.join(", ") : "なし",
+      label: t("Attributes"),
+      value: attributes.length > 0 ? attributes.join(", ") : t("None"),
     },
     info.permissions !== null
-      ? { label: "権限", value: info.permissions }
+      ? { label: t("Permissions"), value: info.permissions }
       : null,
     isDir && info.child_files !== null && info.child_dirs !== null
       ? {
-          label: "直下",
-          value: `ファイル ${info.child_files.toLocaleString("en-US")} / ディレクトリ ${info.child_dirs.toLocaleString("en-US")}`,
+          label: t("Direct children"),
+          value: t("Files {files} / Directories {dirs}", {
+            files: info.child_files.toLocaleString("en-US"),
+            dirs: info.child_dirs.toLocaleString("en-US"),
+          }),
         }
       : null,
     isDir && statsText(stats) !== null
-      ? { label: "配下の合計", value: statsText(stats) as string }
+      ? { label: t("Total below"), value: statsText(stats) as string }
       : null,
   ];
   return candidates.filter((row): row is InfoRow => row !== null);
@@ -118,14 +129,16 @@ export default function InfoPane({ info, stats }: InfoPaneProps): ReactElement {
     <div role="region" aria-label="info pane" className="pane preview-pane">
       <div className="preview-header">
         <span>{name}</span>
-        <span>詳細</span>
+        <span>{t("Details")}</span>
       </div>
       <div className="preview-body">
         {info.status === "idle" && (
-          <p className="preview-message">詳細を表示できる項目がありません.</p>
+          <p className="preview-message">
+            {t("There is nothing to show details for.")}
+          </p>
         )}
         {info.status === "loading" && (
-          <p className="preview-message">読み込み中...</p>
+          <p className="preview-message">{t("Loading...")}</p>
         )}
         {info.status === "error" && (
           <p className="preview-message">{info.message}</p>

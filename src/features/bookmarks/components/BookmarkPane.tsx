@@ -15,6 +15,7 @@ import {
 } from "../../explorer/pathList";
 import QuickFilterBar from "../../search/components/QuickFilterBar";
 import type { PaneId } from "../../explorer/types";
+import { t } from "../../../i18n";
 
 /**
  * BookmarkPane コンポーネントのプロパティ.
@@ -88,8 +89,8 @@ export default function BookmarkPane({
   onOtherListKey,
   onReveal,
   onContextMenu,
-  title = "ブックマーク",
-  emptyText = "登録されていません.",
+  title = t("Bookmarks"),
+  emptyText = t("Nothing is registered."),
   isFiles = false,
 }: BookmarkPaneProps): ReactElement {
   const [rawIndex, setIndex] = useState(0);
@@ -260,9 +261,7 @@ export default function BookmarkPane({
           {bookmarks.length === 0 && (
             <li className="file-row">
               <span className="col-name">
-                {allPaths.length === 0
-                  ? emptyText
-                  : "一致するものがありません."}
+                {allPaths.length === 0 ? emptyText : t("Nothing matches.")}
               </span>
             </li>
           )}

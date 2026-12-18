@@ -211,7 +211,7 @@ describe("App (Dual Pane)", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByText("エラー: Permission denied")).toBeInTheDocument();
+      expect(screen.getByText("エラー: 権限がありません")).toBeInTheDocument();
     });
   });
 
