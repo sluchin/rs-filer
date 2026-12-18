@@ -45,7 +45,7 @@ export function useRecentFiles(limit: number = DEFAULT_RECENT_FILES_LIMIT) {
         loaded.current = true;
       })
       .catch((e) => {
-        log.warn("最近開いたファイルの読み込みに失敗:", e);
+        log.warn("Failed to load the recent files:", e);
       });
     return () => {
       cancelled = true;
@@ -58,7 +58,7 @@ export function useRecentFiles(limit: number = DEFAULT_RECENT_FILES_LIMIT) {
     }
     const timer = setTimeout(() => {
       saveRecentFiles(entries).catch((e) => {
-        log.warn("最近開いたファイルの保存に失敗:", e);
+        log.warn("Failed to save the recent files:", e);
       });
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);

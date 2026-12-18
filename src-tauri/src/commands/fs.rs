@@ -177,13 +177,13 @@ fn scan_directory(path: &str) -> Result<Vec<FileEntry>, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn read_directory(path: String) -> Result<Vec<FileEntry>, String> {
-    log::debug!("ディレクトリ読み取り開始: {}", path);
+    log::debug!("Reading the directory: {}", path);
     let target = path.clone();
     let result = tauri::async_runtime::spawn_blocking(move || scan_directory(&target))
         .await
         .map_err(|e| e.to_string())?;
     if let Err(e) = &result {
-        log::error!("ディレクトリ読み取り失敗: {} ({})", path, e);
+        log::error!("Failed to read the directory: {} ({})", path, e);
     }
     result
 }
@@ -482,7 +482,7 @@ pub async fn search_directory(
     show_hidden: bool,
     max_results: u32,
 ) -> Result<SearchResult, String> {
-    log::debug!("再帰検索開始: {} ({})", path, query);
+    log::debug!("Started the recursive search: {} ({})", path, query);
     let target = path.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         search_tree(&path, &query, show_hidden, max_results as usize)
@@ -490,8 +490,12 @@ pub async fn search_directory(
     .await
     .map_err(|e| format!("The recursive search thread terminated abnormally: {e}"))?;
     match &result {
-        Ok(r) => log::debug!("再帰検索完了: {} ({} 件)", target, r.entries.len()),
-        Err(e) => log::error!("再帰検索失敗: {} ({})", target, e),
+        Ok(r) => log::debug!(
+            "Finished the recursive search: {} ({} entries)",
+            target,
+            r.entries.len()
+        ),
+        Err(e) => log::error!("The recursive search failed: {} ({})", target, e),
     }
     result
 }
@@ -521,7 +525,7 @@ pub async fn search_contents(
     show_hidden: bool,
     max_results: u32,
 ) -> Result<SearchResult, String> {
-    log::debug!("内容の検索開始: {} ({})", path, pattern);
+    log::debug!("Started the content search: {} ({})", path, pattern);
     let target = path.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         grep_tree(&path, &pattern, show_hidden, max_results as usize)
@@ -529,8 +533,12 @@ pub async fn search_contents(
     .await
     .map_err(|e| format!("The content search thread terminated abnormally: {e}"))?;
     match &result {
-        Ok(r) => log::debug!("内容の検索完了: {} ({} 件)", target, r.entries.len()),
-        Err(e) => log::error!("内容の検索失敗: {} ({})", target, e),
+        Ok(r) => log::debug!(
+            "Finished the content search: {} ({} entries)",
+            target,
+            r.entries.len()
+        ),
+        Err(e) => log::error!("The content search failed: {} ({})", target, e),
     }
     result
 }
@@ -616,7 +624,7 @@ pub fn get_disk_space(path: String) -> Result<DiskSpace, String> {
 /// 容量 (バイト). 失敗した場合はエラー文字列を含む [`Err`].
 fn disk_space_of(path: &str, query: fn(&str) -> std::io::Result<u64>) -> Result<u64, String> {
     query(path).map_err(|e| {
-        log::error!("ディスク容量取得失敗: {} ({})", path, e);
+        log::error!("Failed to get the disk space: {} ({})", path, e);
         e.to_string()
     })
 }

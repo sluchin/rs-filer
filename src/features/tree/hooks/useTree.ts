@@ -27,7 +27,7 @@ async function findEmptyDirs(
     const flags = await dirsHaveEntries(paths, showHidden);
     return new Set(paths.filter((_, i) => flags[i] === false));
   } catch (e) {
-    log.warn("配下の有無の確認失敗:", e);
+    log.warn("Failed to check for children:", e);
     return new Set();
   }
 }
@@ -74,7 +74,7 @@ async function fetchChildren(
   try {
     return toNodes(await readDirectory(path), showHidden);
   } catch (e) {
-    log.error(`${path} の読み込み失敗:`, e);
+    log.error(`Failed to load ${path}:`, e);
     return [];
   }
 }

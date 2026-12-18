@@ -493,7 +493,7 @@ export function useCommandDispatcher(
         tabs.previousTab();
         break;
       case "quit":
-        quitApp().catch((e) => log.warn("終了に失敗:", e));
+        quitApp().catch((e) => log.warn("Failed to quit:", e));
         break;
     }
   };

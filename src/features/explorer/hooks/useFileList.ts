@@ -182,13 +182,13 @@ export function useFileList(onError: (message: string) => void) {
       const loadId = ++latestLoadId.current[pane];
       try {
         setError(null);
-        log.debug(`${pane}ペイン 読み込み要求:`, targetPath);
+        log.debug(`${pane} pane: load requested:`, targetPath);
 
         const result = await readDirectory(targetPath);
 
         // 新しいリクエストが既に開始されている場合は, この結果を破棄する (競合状態の防止)
         if (latestLoadId.current[pane] !== loadId) {
-          log.debug(`${pane}ペイン 古いリクエストのため破棄:`, targetPath);
+          log.debug(`${pane} pane: discarded a stale request:`, targetPath);
           return false;
         }
 
@@ -227,14 +227,14 @@ export function useFileList(onError: (message: string) => void) {
           };
         });
 
-        log.info(`${pane}ペイン 取得完了: ${result.length} 件`);
+        log.info(`${pane} pane: loaded ${result.length} entries`);
         return true;
       } catch (e) {
         // 新しいリクエストが進行中の場合は, 古いエラーで上書きしない
         if (latestLoadId.current[pane] !== loadId) {
           return false;
         }
-        log.error(`${pane}ペイン 読み込み失敗:`, e);
+        log.error(`${pane} pane: failed to load:`, e);
         setError(String(e));
         onError(String(e));
         return false;
@@ -282,7 +282,7 @@ export function useFileList(onError: (message: string) => void) {
       const loadId = ++latestLoadId.current[pane];
       try {
         setError(null);
-        log.debug(`${pane}ペイン 再帰検索:`, root, query);
+        log.debug(`${pane} pane: recursive search:`, root, query);
         const search = kind === "name" ? searchDirectory : searchContents;
         const result = await search(root, query, showHidden, SEARCH_LIMIT);
         if (latestLoadId.current[pane] !== loadId) {
@@ -298,12 +298,14 @@ export function useFileList(onError: (message: string) => void) {
           selectedIndex: 0,
           search: { kind, query, truncated: result.truncated },
         }));
-        log.info(`${pane}ペイン 検索完了: ${result.entries.length} 件`);
+        log.info(
+          `${pane} pane: search finished: ${result.entries.length} entries`,
+        );
       } catch (e) {
         if (latestLoadId.current[pane] !== loadId) {
           return;
         }
-        log.error(`${pane}ペイン 検索失敗:`, e);
+        log.error(`${pane} pane: search failed:`, e);
         setError(String(e));
         onError(String(e));
       }
@@ -370,7 +372,7 @@ export function useFileList(onError: (message: string) => void) {
         saved = config.last_paths ?? {};
         historyLimit.current = config.history_limit ?? DEFAULT_HISTORY_LIMIT;
       } catch (e) {
-        log.warn("前回のディレクトリの読み込みに失敗:", e);
+        log.warn("Failed to load the last directory:", e);
       }
       // 前回の履歴を戻してから, ディレクトリを開く. 開いたディレクトリは, 履歴の末尾へ移る.
       try {
@@ -386,7 +388,7 @@ export function useFileList(onError: (message: string) => void) {
           }));
         });
       } catch (e) {
-        log.warn("移動履歴の読み込みに失敗:", e);
+        log.warn("Failed to load the navigation history:", e);
       }
       let home: string | null = null;
       const openPane = async (pane: PaneId): Promise<void> => {
@@ -398,7 +400,7 @@ export function useFileList(onError: (message: string) => void) {
           try {
             home = await getHomeDir();
           } catch (e) {
-            log.warn("ホームディレクトリ取得失敗, ルートを使用します:", e);
+            log.warn("Failed to get the home directory, using the root:", e);
             home = "/";
           }
         }
@@ -418,7 +420,7 @@ export function useFileList(onError: (message: string) => void) {
       return;
     }
     saveLastPaths({ left: leftPath, right: rightPath }).catch((e) => {
-      log.warn("前回のディレクトリの保存に失敗:", e);
+      log.warn("Failed to save the last directory:", e);
     });
   }, [leftPath, rightPath]);
 
@@ -431,7 +433,7 @@ export function useFileList(onError: (message: string) => void) {
       return;
     }
     saveHistory({ left: leftHistory, right: rightHistory }).catch((e) => {
-      log.warn("移動履歴の保存に失敗:", e);
+      log.warn("Failed to save the navigation history:", e);
     });
   }, [leftHistory, rightHistory]);
 

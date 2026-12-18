@@ -12,6 +12,6 @@ pub fn quit_app(app: tauri::AppHandle) {
     if let Some(window) = crate::window_state::main_window(&app) {
         crate::window_state::save(&window);
     }
-    log::info!("アプリケーション終了");
+    log::info!("Quitting the application");
     app.exit(0);
 }

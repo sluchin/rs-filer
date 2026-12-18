@@ -116,7 +116,7 @@ export function useTabs({
           setActive(current);
         }
       } catch (e) {
-        log.warn("前回のタブの読み込みに失敗:", e);
+        log.warn("Failed to load the last tabs:", e);
       }
       if (!cancelled) {
         setReady(true);
@@ -270,7 +270,7 @@ export function useTabs({
       tabs: list,
       active_tab: active,
     }).catch((e) => {
-      log.warn("タブの保存に失敗:", e);
+      log.warn("Failed to save the tabs:", e);
     });
   }, [ready, pathsKey, active]);
 

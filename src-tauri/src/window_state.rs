@@ -68,12 +68,12 @@ pub fn load_window_state_from(config_dir: Option<&Path>) -> Option<WindowState> 
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
         Err(e) => {
-            log::warn!("ウィンドウの状態の読み込み失敗: {}", e);
+            log::warn!("Failed to read the window state: {}", e);
             return None;
         }
     };
     serde_json::from_str(&text)
-        .inspect_err(|e| log::warn!("ウィンドウの状態の書式が正しくありません: {}", e))
+        .inspect_err(|e| log::warn!("The window state is malformed: {}", e))
         .ok()
 }
 
@@ -106,8 +106,8 @@ fn save_window_state_to(config_dir: Option<&Path>, state: &WindowState) -> Resul
 /// * `state` - 書き込むウィンドウの状態.
 pub fn store_window_state_to(config_dir: Option<&Path>, state: &WindowState) {
     match save_window_state_to(config_dir, state) {
-        Ok(()) => log::info!("ウィンドウの状態書き込み完了"),
-        Err(e) => log::warn!("ウィンドウの状態書き込み失敗: {}", e),
+        Ok(()) => log::info!("Wrote the window state"),
+        Err(e) => log::warn!("Failed to write the window state: {}", e),
     }
 }
 
@@ -553,8 +553,8 @@ fn save_with(
     let previous = load_window_state_from(config_dir);
     match capture_window(window, previous.as_ref(), position_supported_by(env)) {
         Ok(Some(state)) => store_window_state_to(config_dir, &state),
-        Ok(None) => log::info!("保存するウィンドウの状態がありません"),
-        Err(e) => log::warn!("ウィンドウの状態の取得失敗: {}", e),
+        Ok(None) => log::info!("No window state to save"),
+        Err(e) => log::warn!("Failed to get the window state: {}", e),
     }
 }
 
@@ -579,20 +579,20 @@ fn restore_with(
     let plan = restore_plan(&state, &window.monitor_areas());
     if let Some((width, height)) = plan.size {
         if let Err(e) = window.set_size(width, height) {
-            log::warn!("ウィンドウの大きさの設定失敗: {}", e);
+            log::warn!("Failed to set the window size: {}", e);
         }
     }
     if let (true, Some((x, y))) = (position_supported_by(env), plan.position) {
         if let Err(e) = window.set_position(x, y) {
-            log::warn!("ウィンドウの位置の設定失敗: {}", e);
+            log::warn!("Failed to set the window position: {}", e);
         }
     }
     if plan.maximized {
         if let Err(e) = window.maximize() {
-            log::warn!("ウィンドウの最大化失敗: {}", e);
+            log::warn!("Failed to maximize the window: {}", e);
         }
     }
-    log::info!("ウィンドウの状態を復元: {:?}", plan);
+    log::info!("Restored the window state: {:?}", plan);
 }
 
 /// ウィンドウの今の状態を, ユーザーの設定ファイルに保存します.

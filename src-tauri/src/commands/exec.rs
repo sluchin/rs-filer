@@ -81,7 +81,7 @@ fn run_with(
     runner: &dyn Fn(&str, &[String]) -> bool,
 ) -> Result<(), String> {
     if runner(full_command, paths) {
-        log::info!("外部コマンド実行: {} {:?}", full_command, paths);
+        log::info!("Running an external command: {} {:?}", full_command, paths);
         Ok(())
     } else {
         let message = format!("Failed to start command: {}", full_command);

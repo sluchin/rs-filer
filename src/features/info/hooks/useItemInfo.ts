@@ -23,7 +23,7 @@ type Result<T> =
  *
  * @param path - 取得するパス. 無い場合は null (何もしない).
  * @param fetcher - 取得する関数.
- * @param label - 失敗したときのログの表示名.
+ * @param label - 失敗したときのログの表示名 (英語).
  * @param delay - パスが変わってから, 取得を始めるまで待つ時間 (ミリ秒). 0 の場合は待たない.
  * @returns 取得状況.
  */
@@ -54,7 +54,7 @@ function useByPath<T>(
         }
       })
       .catch((e) => {
-        log.warn(`${label}の取得に失敗:`, e);
+        log.warn(`Failed to get ${label}:`, e);
         if (!cancelled) {
           setResult({ path, error: String(e) });
         }
@@ -82,7 +82,12 @@ function useByPath<T>(
  * @returns 詳細の取得状況.
  */
 export function useItemInfo(path: string | null): InfoState {
-  const state = useByPath<ItemInfo>(path, getItemInfo, "詳細", FETCH_DELAY_MS);
+  const state = useByPath<ItemInfo>(
+    path,
+    getItemInfo,
+    "the details",
+    FETCH_DELAY_MS,
+  );
   return state.status === "ready"
     ? { status: "ready", info: state.value }
     : state;
@@ -96,7 +101,12 @@ export function useItemInfo(path: string | null): InfoState {
  */
 export function useDirStats(path: string | null): StatsState {
   // 数えるのは, 詳細を取得し終えた (待ち終えた) ディレクトリなのでここでは待たない.
-  const state = useByPath<DirStats>(path, getDirStats, "配下の合計", 0);
+  const state = useByPath<DirStats>(
+    path,
+    getDirStats,
+    "the directory totals",
+    0,
+  );
   return state.status === "ready"
     ? { status: "ready", stats: state.value }
     : state;

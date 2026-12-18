@@ -49,7 +49,7 @@ export function useSettings() {
         }
       })
       .catch((e) => {
-        log.warn("設定の読み込みに失敗:", e);
+        log.warn("Failed to load the settings:", e);
       });
     return () => {
       cancelled = true;
@@ -66,7 +66,7 @@ export function useSettings() {
     }
     unsaved.current = false;
     saveConfig(config).catch((e) => {
-      log.warn("設定の保存に失敗:", e);
+      log.warn("Failed to save the settings:", e);
     });
   }, [config]);
 

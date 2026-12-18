@@ -37,11 +37,11 @@ fn open_with(path: &Path, opener: impl FnOnce(&Path) -> Result<(), String>) -> R
     }
     match opener(path) {
         Ok(()) => {
-            log::info!("開く: {}", path.display());
+            log::info!("Opening: {}", path.display());
             Ok(())
         }
         Err(e) => {
-            log::error!("開く失敗: {} ({})", path.display(), e);
+            log::error!("Failed to open: {} ({})", path.display(), e);
             Err(e)
         }
     }
@@ -224,7 +224,7 @@ fn open_terminal_with(
         .iter()
         .any(|(program, args)| spawner(program, args, dir))
     {
-        log::info!("ターミナルを開く: {}", dir.display());
+        log::info!("Opening a terminal: {}", dir.display());
         Ok(())
     } else {
         let message = "Failed to start a terminal".to_string();

@@ -131,7 +131,7 @@ pub fn save_operation_log_to(
 #[specta::specta]
 pub async fn load_operation_log() -> Result<Vec<LogRecord>, String> {
     load_operation_log_from(dirs::config_dir().as_deref(), now_millis()).inspect_err(|e| {
-        log::error!("操作ログの読み込み失敗: {}", e);
+        log::error!("Failed to read the operation log: {}", e);
     })
 }
 
@@ -150,6 +150,6 @@ pub async fn load_operation_log() -> Result<Vec<LogRecord>, String> {
 #[specta::specta]
 pub async fn save_operation_log(entries: Vec<LogRecord>) -> Result<(), String> {
     save_operation_log_to(dirs::config_dir().as_deref(), entries, now_millis()).inspect_err(|e| {
-        log::error!("操作ログの書き込み失敗: {}", e);
+        log::error!("Failed to write the operation log: {}", e);
     })
 }

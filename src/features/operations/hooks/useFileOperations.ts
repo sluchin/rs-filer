@@ -111,7 +111,7 @@ export function useFileOperations(
   /**
    * 操作を実行し, 失敗した場合はエラーを表示します.
    *
-   * @param label - ログに出す操作名.
+   * @param label - ログに出す操作名 (英語).
    * @param action - 実行する処理.
    */
   const attempt = useCallback(
@@ -119,9 +119,9 @@ export function useFileOperations(
       try {
         setError(null);
         await action();
-        log.info(`${label} 完了`);
+        log.info(`${label} done`);
       } catch (e) {
-        log.error(`${label} 失敗:`, e);
+        log.error(`${label} failed:`, e);
         setError(String(e));
       }
     },
@@ -143,14 +143,15 @@ export function useFileOperations(
   /**
    * 名前を入力させ, アクティブなペインのカレントディレクトリに作成します.
    *
-   * @param title - ダイアログの見出し.
+   * @param name - 操作の名前 (英語. 見出しとログに使う).
    * @param create - 作成を実行する関数.
    */
   const startCreate = useCallback(
     (
-      title: string,
+      operation: string,
       create: (parent: string, name: string) => Promise<void>,
     ): void => {
+      const title = t(operation);
       const pane = activePane;
       const parent = (pane === "left" ? leftPane : rightPane).currentPath;
       setDialog({
@@ -159,7 +160,7 @@ export function useFileOperations(
         initialValue: "",
         onSubmit: (name) => {
           setDialog(null);
-          attempt(title, async () => {
+          attempt(operation, async () => {
             await create(parent, name);
             await loadDirectory(pane, parent, { selectName: name.trim() });
           });
@@ -171,7 +172,7 @@ export function useFileOperations(
 
   /** 新しいディレクトリの名前を入力させて作成します. */
   const startMkdir = useCallback(
-    (): void => startCreate(t("Create a new directory"), createDirectory),
+    (): void => startCreate("Create a new directory", createDirectory),
     [startCreate],
   );
 
@@ -193,7 +194,7 @@ export function useFileOperations(
         initialValue: "",
         onSubmit: (name) => {
           setDialog(null);
-          attempt(title, async () => {
+          attempt("Create a new directory", async () => {
             await createDirectory(parent, name);
             // ツリーを閉じたときに, 一覧にも反映されているようにする.
             await loadDirectory(pane, listPath, { keepCursor: true });
@@ -207,7 +208,7 @@ export function useFileOperations(
 
   /** 新しい空ファイルの名前を入力させて作成します. */
   const startTouch = useCallback(
-    (): void => startCreate(t("Create a new file"), createFile),
+    (): void => startCreate("Create a new file", createFile),
     [startCreate],
   );
 
@@ -228,7 +229,7 @@ export function useFileOperations(
         if (name.trim() === file.name) {
           return;
         }
-        attempt(t("Rename"), async () => {
+        attempt("Rename", async () => {
           await renameItem(file.path, name);
           await loadDirectory(pane, dir, { selectName: name.trim() });
         });
@@ -262,7 +263,7 @@ export function useFileOperations(
           if (name.trim() === currentName) {
             return;
           }
-          attempt(t("Rename"), async () => {
+          attempt("Rename", async () => {
             await renameItem(path, name);
             await loadDirectory(pane, listPath, { keepCursor: true });
             onRenamed(name.trim());
@@ -296,7 +297,7 @@ export function useFileOperations(
       initialValue: file.name.slice(0, extension.index),
       onSubmit: (name) => {
         setDialog(null);
-        attempt(t("Extract an archive"), async () => {
+        attempt("Extract an archive", async () => {
           await extractArchive(file.path, dir, name);
           await loadDirectory(pane, dir, { selectName: name.trim() });
         });
@@ -316,7 +317,7 @@ export function useFileOperations(
   const openExternal = useCallback((): void => {
     const file = selectedEntry();
     if (file) {
-      attempt(t("Open with an external app"), async () => {
+      attempt("Open with an external app", async () => {
         await openItem(file.path);
         if (!file.is_dir) {
           onFileOpened(file.path);
@@ -332,7 +333,7 @@ export function useFileOperations(
    */
   const openPath = useCallback(
     (path: string): void => {
-      void attempt(t("Open with an external app"), async () => {
+      void attempt("Open with an external app", async () => {
         await openItem(path);
         onFileOpened(path);
       });
@@ -344,7 +345,7 @@ export function useFileOperations(
   const openEditor = useCallback((): void => {
     const file = selectedEntry();
     if (file) {
-      attempt(t("Open in the editor"), async () => {
+      attempt("Open in the editor", async () => {
         await openInEditor(file.path);
         if (!file.is_dir) {
           onFileOpened(file.path);

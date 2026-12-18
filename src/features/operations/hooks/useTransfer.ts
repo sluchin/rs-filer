@@ -225,7 +225,10 @@ export function useTransfer({
               }),
         );
       } catch (e) {
-        log.error(`${label} 失敗: ${describeTransfer(request)}`, e);
+        log.error(
+          `${LABELS[request.kind]} failed: sources=${JSON.stringify(request.sources)} dest=${request.dest_dir ?? ""}`,
+          e,
+        );
         failure = String(e);
       }
       setTask(null);
@@ -546,7 +549,7 @@ export function useTransfer({
   /** 実行中の操作を中断します. */
   const cancel = useCallback((): void => {
     setCancelling(true);
-    cancelTransfer().catch((e) => log.warn("中断の要求に失敗:", e));
+    cancelTransfer().catch((e) => log.warn("Failed to request the abort:", e));
   }, []);
 
   /** 進捗ダイアログを隠して, 処理をバックグラウンドで続けます. */

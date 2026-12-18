@@ -33,7 +33,7 @@ export function useUserKeymap(onWarning: (message: string) => void): Keymap {
         }
       })
       .catch((e) => {
-        log.warn("キーマップ設定の読み込みに失敗:", e);
+        log.warn("Failed to load the keymap settings:", e);
       });
     return () => {
       cancelled = true;

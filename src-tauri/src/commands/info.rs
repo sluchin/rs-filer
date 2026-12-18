@@ -341,7 +341,7 @@ pub async fn get_item_info(path: String) -> Result<ItemInfo, String> {
         .await
         .map_err(|e| e.to_string())?;
     if let Err(e) = &result {
-        log::warn!("詳細の取得失敗: {} ({})", path_for_log, e);
+        log::warn!("Failed to get the details: {} ({})", path_for_log, e);
     }
     result
 }

@@ -23,7 +23,7 @@ function loadLegacyBookmarks(): string[] {
       ? parsed.filter((p): p is string => typeof p === "string")
       : [];
   } catch (e) {
-    log.warn("以前のブックマークの読み込みに失敗:", e);
+    log.warn("Failed to load the old bookmarks:", e);
     return [];
   }
 }
@@ -35,7 +35,7 @@ function removeLegacyBookmarks(): void {
   try {
     localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch (e) {
-    log.warn("以前のブックマークの削除に失敗:", e);
+    log.warn("Failed to delete the old bookmarks:", e);
   }
 }
 
@@ -75,7 +75,7 @@ export function useBookmarks(
     const legacy = loadLegacyBookmarks();
     if (legacy.length > 0) {
       migrated.current = true;
-      log.info(`以前のブックマークを取り込み: ${legacy.length} 件`);
+      log.info(`Imported the old bookmarks: ${legacy.length}`);
       update({ bookmarks: uniqueNativePaths(legacy) });
     }
   }, [loaded, saved, update]);

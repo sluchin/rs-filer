@@ -136,7 +136,10 @@ fn write_entry(
     match kind {
         EntryKind::Dir => fs::create_dir_all(&target).map_err(fail),
         EntryKind::Other => {
-            log::warn!("ファイルとディレクトリ以外は展開しません: {}", name);
+            log::warn!(
+                "Skipping an entry that is neither a file nor a directory: {}",
+                name
+            );
             Ok(())
         }
         EntryKind::File => {
@@ -301,10 +304,10 @@ pub fn extract_archive_to(archive: &Path, dest: &Path) -> Result<(), String> {
 pub fn extract_archive(path: String, parent: String, name: String) -> Result<(), String> {
     let dest = join_valid_name(&parent, &name)?;
     extract_archive_to(Path::new(&path), &dest).map_err(|e| {
-        log::error!("展開失敗: {} → {} ({})", path, dest.display(), e);
+        log::error!("Failed to extract: {} -> {} ({})", path, dest.display(), e);
         e
     })?;
-    log::info!("アーカイブの展開: {} → {}", path, dest.display());
+    log::info!("Extracted the archive: {} -> {}", path, dest.display());
     Ok(())
 }
 

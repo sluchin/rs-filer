@@ -122,7 +122,7 @@ pub fn load_recent_files_with_limit(config_dir: Option<&Path>) -> Result<Vec<Str
 #[specta::specta]
 pub async fn load_recent_files() -> Result<Vec<String>, String> {
     load_recent_files_with_limit(dirs::config_dir().as_deref()).inspect_err(|e| {
-        log::error!("最近開いたファイルの読み込み失敗: {}", e);
+        log::error!("Failed to read the recent files: {}", e);
     })
 }
 
@@ -141,6 +141,6 @@ pub async fn load_recent_files() -> Result<Vec<String>, String> {
 #[specta::specta]
 pub async fn save_recent_files(paths: Vec<String>) -> Result<(), String> {
     save_recent_files_to(dirs::config_dir().as_deref(), &paths).inspect_err(|e| {
-        log::error!("最近開いたファイルの書き込み失敗: {}", e);
+        log::error!("Failed to write the recent files: {}", e);
     })
 }

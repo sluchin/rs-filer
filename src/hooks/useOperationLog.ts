@@ -48,7 +48,7 @@ export function useOperationLog() {
         loaded.current = true;
       })
       .catch((e) => {
-        log.warn("操作ログの読み込みに失敗:", e);
+        log.warn("Failed to load the operation log:", e);
       });
     return () => {
       cancelled = true;
@@ -61,7 +61,7 @@ export function useOperationLog() {
     }
     const timer = setTimeout(() => {
       saveOperationLog(entries).catch((e) => {
-        log.warn("操作ログの保存に失敗:", e);
+        log.warn("Failed to save the operation log:", e);
       });
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);

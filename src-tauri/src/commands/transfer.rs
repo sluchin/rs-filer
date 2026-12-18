@@ -1212,7 +1212,7 @@ pub fn transfer_with(
         return Err(message);
     }
     log::info!(
-        "{:?} 開始: {} 件 sources={:?} dest_dir={:?} overwrite={} permanent={}",
+        "{:?} started: {} items sources={:?} dest_dir={:?} overwrite={} permanent={}",
         request.kind,
         request.sources.len(),
         request.sources,
@@ -1275,7 +1275,7 @@ pub fn transfer_with(
     match result {
         Ok(()) => {
             log::info!(
-                "{:?} 完了: {} 件 ({} ms)",
+                "{:?} finished: {} items ({} ms)",
                 request.kind,
                 processed,
                 started.elapsed().as_millis()
@@ -1286,7 +1286,7 @@ pub fn transfer_with(
             })
         }
         Err(Stop::Cancelled) => {
-            log::info!("{:?} 中断: {} 件処理済み", request.kind, processed);
+            log::info!("{:?} aborted: {} items processed", request.kind, processed);
             Ok(TransferSummary {
                 processed,
                 cancelled: true,
@@ -1294,7 +1294,7 @@ pub fn transfer_with(
         }
         Err(Stop::Failed(message)) => {
             log::error!(
-                "{:?} 失敗: {} (処理済み {} 件, sources={:?}, dest_dir={:?})",
+                "{:?} failed: {} ({} items processed, sources={:?}, dest_dir={:?})",
                 request.kind,
                 message,
                 processed,
@@ -1413,7 +1413,7 @@ pub async fn run_transfer(
 #[tauri::command]
 #[specta::specta]
 pub fn cancel_transfer(state: tauri::State<'_, TransferState>) {
-    log::info!("中断要求");
+    log::info!("Abort requested");
     state.cancel();
 }
 

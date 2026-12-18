@@ -24,7 +24,7 @@ export function useDiskSpace(path: string): DiskSpace | null {
         }
       })
       .catch((e) => {
-        log.warn("ディスク容量の取得に失敗:", e);
+        log.warn("Failed to get the disk space:", e);
         if (!cancelled) {
           setSpace(null);
         }

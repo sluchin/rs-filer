@@ -87,7 +87,7 @@ export default function PathBar({
         setCandidates(found.length > 1 ? found : []);
         setSelected(-1);
       })
-      .catch((err) => log.warn("パス補完に失敗:", err));
+      .catch((err) => log.warn("Failed to complete the path:", err));
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>): void => {

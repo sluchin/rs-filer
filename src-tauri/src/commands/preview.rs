@@ -222,7 +222,7 @@ pub fn read_preview<R: Runtime>(app: AppHandle<R>, path: String) -> Result<Previ
         Ok(preview)
     });
     if let Err(e) = &result {
-        log::error!("プレビュー取得失敗: {} ({})", path, e);
+        log::error!("Failed to get the preview: {} ({})", path, e);
     }
     result
 }

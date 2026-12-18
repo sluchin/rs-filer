@@ -41,10 +41,10 @@ pub(crate) fn join_valid_name(parent: &str, name: &str) -> Result<PathBuf, Strin
 pub fn create_directory(parent: String, name: String) -> Result<(), String> {
     let path = join_valid_name(&parent, &name)?;
     fs::create_dir(&path).map_err(|e| {
-        log::error!("ディレクトリ作成失敗: {} ({})", path.display(), e);
+        log::error!("Failed to create the directory: {} ({})", path.display(), e);
         e.to_string()
     })?;
-    log::info!("ディレクトリ作成: {}", path.display());
+    log::info!("Created the directory: {}", path.display());
     Ok(())
 }
 
@@ -69,10 +69,10 @@ pub fn create_file(parent: String, name: String) -> Result<(), String> {
         .create_new(true)
         .open(&path)
         .map_err(|e| {
-            log::error!("ファイル作成失敗: {} ({})", path.display(), e);
+            log::error!("Failed to create the file: {} ({})", path.display(), e);
             e.to_string()
         })?;
-    log::info!("ファイル作成: {}", path.display());
+    log::info!("Created the file: {}", path.display());
     Ok(())
 }
 
@@ -115,7 +115,7 @@ fn rename_noreplace_with(
     match atomic(src, dest) {
         Err(e) if is_unsupported_error(&e) => {
             let message = format!("{} ({})", dest.display(), e);
-            log::warn!("上書きをしない名前の変更に未対応. 確かめてから変更します: {message}");
+            log::warn!("Renaming without overwriting is not supported; checking first and then renaming: {message}");
             if fs::symlink_metadata(dest).is_ok() {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::AlreadyExists,
@@ -351,11 +351,11 @@ pub fn rename_item(path: String, new_name: String) -> Result<(), String> {
             log::error!("{}", message);
             message
         } else {
-            log::error!("名前変更失敗: {} -> {} ({})", path, dest.display(), e);
+            log::error!("Failed to rename: {} -> {} ({})", path, dest.display(), e);
             e.to_string()
         }
     })?;
-    log::info!("名前変更: {} -> {}", path, dest.display());
+    log::info!("Renamed: {} -> {}", path, dest.display());
     Ok(())
 }
 

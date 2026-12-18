@@ -42,7 +42,7 @@ export function usePreview(path: string | null): PreviewState {
         }
       })
       .catch((e) => {
-        log.warn("プレビューの取得に失敗:", e);
+        log.warn("Failed to get the preview:", e);
         if (!cancelled) {
           setResult({ path, error: String(e) });
         }

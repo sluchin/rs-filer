@@ -100,7 +100,7 @@ export function useNavigation({
       setError(null);
       setDrives(await listDrives());
     } catch (e) {
-      log.error("ドライブ一覧の取得に失敗:", e);
+      log.error("Failed to get the drive list:", e);
       setError(String(e));
     }
   }, [setError]);

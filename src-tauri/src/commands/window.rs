@@ -57,7 +57,7 @@ pub async fn new_window<R: Runtime>(
         .cloned()
         .ok_or_else(|| "no window config".to_string())?;
     config.label = counter.next_label();
-    log::info!("新しいウィンドウを開く: label={}", config.label);
+    log::info!("Opening a new window: label={}", config.label);
     WebviewWindowBuilder::from_config(&app, &config)
         .and_then(WebviewWindowBuilder::build)
         .map(|_| ())
