@@ -142,7 +142,14 @@ fn scan_directory(path: &str) -> Result<Vec<FileEntry>, String> {
         let own = entry.metadata().ok();
         // シンボリックリンクはリンク先の情報を使う (ディレクトリへのリンクをディレクトリとして扱うため).
         // リンク先が無い場合は, リンク自身の情報を使う.
-        let metadata = fs::metadata(entry.path()).ok().or_else(|| own.clone());
+        // シンボリックリンクでない項目は, 自身の情報がそのままリンク先の情報なので, 改めて読まない
+        // (Windows では, 項目ごとにファイルを開く分だけ, 遅くなるため).
+        let is_symlink = own.as_ref().is_some_and(|m| m.file_type().is_symlink());
+        let metadata = if is_symlink {
+            fs::metadata(entry.path()).ok().or_else(|| own.clone())
+        } else {
+            own.clone()
+        };
 
         files.push(FileEntry {
             path: entry.path().to_string_lossy().into_owned(),
