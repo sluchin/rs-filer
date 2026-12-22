@@ -225,6 +225,26 @@ body,
   overflow-y: scroll;
 }
 
+/* 標準のスクロールバーは, Linux などで一覧の上に重ねて出る. 横のバーが一番下の行を隠して, クリックできなく
+   なるので, 場所を取る形にする. */
+.file-rows::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.file-rows::-webkit-scrollbar-track {
+  background: var(--border-light);
+}
+
+.file-rows::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 5px;
+}
+
+.file-rows::-webkit-scrollbar-corner {
+  background: var(--border-light);
+}
+
 .file-row {
   height: var(--row-height);
   box-sizing: border-box;
