@@ -55,15 +55,16 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^31.3.0",
+    "markdownlint-cli2": "^0.24.2",
     "prettier": "^3.10.2",
     "typedoc": "^0.28.20",
     "typescript": "~6.0.3",
     "vite": "^8.4.2",
-    "vitest": "^5.1.0",
-    "markdownlint-cli2": "^0.24.2"
+    "vitest": "^5.1.0"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "highlight.js": "^11.12.0",
     "loglevel": "^1.9.2",
     "react": "^19.3.1",

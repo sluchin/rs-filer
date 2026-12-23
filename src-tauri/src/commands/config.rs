@@ -194,6 +194,9 @@ pub struct AppConfig {
     /// お気に入りに登録したファイル (登録した順). 登録がなければ空.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub favorites: Vec<String>,
+    /// 起動のときに, 新しいリリースがあるかを GitHub に問い合わせて, 知らせるか.
+    /// 利用者が `config.json` を書き換えて変える. `save_config` では上書きしない.
+    pub check_for_updates: bool,
 }
 
 impl Default for AppConfig {
@@ -210,6 +213,7 @@ impl Default for AppConfig {
             recent_files_limit: super::recent::DEFAULT_RECENT_FILES_LIMIT,
             bookmarks: None,
             favorites: Vec::new(),
+            check_for_updates: true,
         }
     }
 }
@@ -351,6 +355,7 @@ pub fn save_config_to(config_dir: Option<&Path>, config: &AppConfig) -> Result<(
     if let Some(saved) = &saved {
         merged.history_limit = saved.history_limit;
         merged.recent_files_limit = saved.recent_files_limit;
+        merged.check_for_updates = saved.check_for_updates;
     }
     merged.last_paths = saved.and_then(|saved| saved.last_paths);
     write_config(&path, &merged)

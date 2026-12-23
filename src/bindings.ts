@@ -578,6 +578,11 @@ export type AppConfig_Deserialize = {
 	bookmarks?: string[] | null,
 	/**  お気に入りに登録したファイル (登録した順). 登録がなければ空. */
 	favorites?: string[],
+	/**
+	 *  起動のときに, 新しいリリースがあるかを GitHub に問い合わせて, 知らせるか.
+	 *  利用者が `config.json` を書き換えて変える. `save_config` では上書きしない.
+	 */
+	check_for_updates?: boolean,
 };
 
 /**  アプリケーションの設定. */
@@ -616,6 +621,11 @@ export type AppConfig_Serialize = {
 	bookmarks?: string[],
 	/**  お気に入りに登録したファイル (登録した順). 登録がなければ空. */
 	favorites?: string[],
+	/**
+	 *  起動のときに, 新しいリリースがあるかを GitHub に問い合わせて, 知らせるか.
+	 *  利用者が `config.json` を書き換えて変える. `save_config` では上書きしない.
+	 */
+	check_for_updates: boolean,
 };
 
 /**  ファイル一覧の列幅設定. */

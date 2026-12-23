@@ -90,6 +90,7 @@ fn test_read_write_config_round_trip() {
         recent_files_limit: 50,
         bookmarks: Some(vec!["/home/a".to_string()]),
         favorites: vec!["/home/a/memo.md".to_string()],
+        check_for_updates: false,
     };
 
     write_config(&path, &config).unwrap();

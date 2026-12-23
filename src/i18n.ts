@@ -9,6 +9,8 @@ type Catalog = Record<string, string>;
 
 /** 日本語. */
 const JA: Catalog = {
+  "Version {version} is available": "新しい版 {version} があります",
+  "Open the release page": "リリースページを開く",
   "No such file or directory": "ファイルかディレクトリがありません",
   "Permission denied": "権限がありません",
   "File exists": "すでにあります",

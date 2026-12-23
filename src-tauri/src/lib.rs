@@ -101,6 +101,7 @@ pub fn run() {
         .menu(menu::build)
         .on_menu_event(|app, event| menu::on_event(app, event.id().as_ref()));
     builder
+        .plugin(tauri_plugin_opener::init())
         .manage(commands::window::WindowCounter::default())
         .manage(commands::TransferState::default())
         .manage(commands::StatsState::default())

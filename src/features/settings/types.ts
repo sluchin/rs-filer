@@ -56,6 +56,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   pane_column_widths: { left: {}, right: {} },
   history_limit: DEFAULT_HISTORY_LIMIT,
   recent_files_limit: DEFAULT_RECENT_FILES_LIMIT,
+  // 読み込むまでは問い合わせない (設定で切っている場合があるため)
+  check_for_updates: false,
 };
 
 /** `M-t` でテーマを切り替えるときの順番. */

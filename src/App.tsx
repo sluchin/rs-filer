@@ -55,6 +55,7 @@ import { useFileOperations } from "./features/operations/hooks/useFileOperations
 import { installLogForwarding } from "./services/logForwarder";
 import TreePane from "./features/tree/components/TreePane";
 import ContextMenu from "./components/ContextMenu";
+import UpdateNotice from "./components/UpdateNotice";
 import {
   removeHistoryEntries,
   removeHistoryEntry,
@@ -693,6 +694,7 @@ export default function App(): ReactElement {
           />
         }
       />
+      <UpdateNotice enabled={settings.config.check_for_updates} />
       <div className="app-body">
         <DualPaneContainer
           activePane={activePane}
