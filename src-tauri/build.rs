@@ -28,6 +28,7 @@ const COMMANDS: &[&str] = &[
     "read_preview",
     "run_transfer",
     "cancel_transfer",
+    "home_trash_path",
     "check_conflicts",
     "check_stale_overwrites",
     "check_nested_conflicts",

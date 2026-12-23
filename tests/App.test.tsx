@@ -929,6 +929,41 @@ describe("App (作成・名前変更・削除)", () => {
     );
   });
 
+  it("正常系: ゴミ箱を使えないときは, OK でホームのゴミ箱へ移動すること", async () => {
+    let failed = false;
+    mockHome((cmd) => {
+      if (cmd === "home_trash_path") return Promise.resolve("/mock/trash");
+      if (cmd === "run_transfer" && !failed) {
+        failed = true;
+        return Promise.reject("trash: /mock/home/FolderA: not supported");
+      }
+      return undefined;
+    });
+    const user = await renderLoaded();
+
+    await user.keyboard("Dy");
+    expect(
+      await screen.findByText(
+        "ゴミ箱を使えません. 1 件を /mock/trash へ移動します.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^OK/ }));
+
+    await waitFor(() =>
+      expect(mockedInvoke).toHaveBeenCalledWith("run_transfer", {
+        request: {
+          kind: "delete",
+          sources: ["/mock/home/FolderA"],
+          dest_dir: null,
+          overwrite: false,
+          permanent: false,
+          home_trash: true,
+        },
+        onProgress: expect.anything(),
+      }),
+    );
+  });
+
   it("異常系: 削除に失敗するとエラーが表示されること", async () => {
     mockHome((cmd) =>
       cmd === "run_transfer" ? Promise.reject("削除できません") : undefined,

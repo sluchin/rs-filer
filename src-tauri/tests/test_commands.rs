@@ -78,6 +78,7 @@ fn request(kind: TransferKind, source: &Path, dest: Option<&Path>) -> TransferRe
         dest_dir: dest.map(|p| p.to_string_lossy().into_owned()),
         overwrite: false,
         permanent: true,
+        home_trash: false,
         dest_name: None,
         skip: Vec::new(),
     }

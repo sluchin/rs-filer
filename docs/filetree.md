@@ -163,6 +163,7 @@ src-tauri/src/
 │   ├── ops.rs                          # ディレクトリ/ファイル作成, リネーム
 │   ├── archive.rs                      # アーカイブ (zip, tar, tar.gz) の展開
 │   ├── transfer.rs                     # コピー/移動/ゴミ箱・完全削除 (進捗通知・中断対応)
+│   ├── home_trash.rs                   # ゴミ箱を使えない場所から、ホームのゴミ箱への移動
 │   ├── open.rs                         # 関連付けアプリ・エディタで開く, ターミナルを開く
 │   ├── exec.rs                         # 選択したファイルに対する外部コマンドの実行
 │   ├── watcher.rs                      # カレントディレクトリ変更監視の開始・停止
@@ -293,5 +294,6 @@ src-tauri/tests/
         ├── test_ops.rs
         ├── test_preview.rs
         ├── test_transfer.rs
+        ├── test_home_trash.rs
         └── test_window.rs
 ```

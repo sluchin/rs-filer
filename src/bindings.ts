@@ -287,6 +287,14 @@ export const commands = {
 	 */
 	runTransfer: (request: TransferRequest_Deserialize, onProgress: Channel<TransferProgress>) => __TAURI_INVOKE<TransferSummary>("run_transfer", { request, onProgress }),
 	/**
+	 *  ホームのゴミ箱の場所を返すコマンド (確認の画面に表示する).
+	 * 
+	 *  # Returns
+	 * 
+	 *  ゴミ箱のディレクトリのパス. 分からなければ [`Err`].
+	 */
+	homeTrashPath: () => __TAURI_INVOKE<string>("home_trash_path"),
+	/**
 	 *  実行中のコピー・移動・削除を中断します.
 	 * 
 	 *  # Arguments
@@ -1017,6 +1025,8 @@ export type TransferRequest_Deserialize = {
 	overwrite?: boolean,
 	/**  true の場合, 削除でゴミ箱を使わず完全に削除する. */
 	permanent?: boolean,
+	/**  true の場合, 削除でホームのゴミ箱 ([`HomeTrash`]) へ移す (`permanent` より優先する). */
+	home_trash?: boolean,
 	/**  コピー時に指定した名前でコピーする (Copy のみ. 単一ファイルに限定). */
 	dest_name?: string | null,
 	/**
@@ -1038,6 +1048,8 @@ export type TransferRequest_Serialize = {
 	overwrite: boolean,
 	/**  true の場合, 削除でゴミ箱を使わず完全に削除する. */
 	permanent: boolean,
+	/**  true の場合, 削除でホームのゴミ箱 ([`HomeTrash`]) へ移す (`permanent` より優先する). */
+	home_trash: boolean,
 	/**  コピー時に指定した名前でコピーする (Copy のみ. 単一ファイルに限定). */
 	dest_name: string | null,
 	/**

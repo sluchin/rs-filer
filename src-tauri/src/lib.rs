@@ -47,6 +47,7 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::fs::complete_path,
             commands::preview::read_preview::<tauri::Wry>,
             commands::transfer::run_transfer,
+            commands::home_trash::home_trash_path,
             commands::transfer::cancel_transfer,
             commands::transfer::check_conflicts,
             commands::transfer::check_stale_overwrites,

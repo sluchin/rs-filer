@@ -11,6 +11,7 @@ import {
   checkNestedConflicts,
   checkStaleOverwrites,
   copyFilesToClipboard,
+  getHomeTrashPath,
   getItemInfo,
   readClipboardFiles,
   runTransfer,
@@ -22,6 +23,7 @@ vi.mock("@/services/tauriApi", () => ({
   checkNestedConflicts: vi.fn(),
   checkStaleOverwrites: vi.fn(),
   copyFilesToClipboard: vi.fn(),
+  getHomeTrashPath: vi.fn(),
   getItemInfo: vi.fn(),
   readClipboardFiles: vi.fn(),
   runTransfer: vi.fn(),
@@ -90,6 +92,98 @@ describe("useTransfer", () => {
     vi.mocked(checkConflicts).mockResolvedValue([]);
     vi.mocked(checkNestedConflicts).mockResolvedValue([]);
     vi.mocked(checkStaleOverwrites).mockResolvedValue([]);
+  });
+
+  describe("ゴミ箱に移せないとき", () => {
+    const files = [entry("a.txt"), entry("b.txt")];
+
+    /** 2 件を削除して, 2 件目でゴミ箱への移動が失敗した状態にする. */
+    async function failToTrash() {
+      vi.mocked(getHomeTrashPath).mockResolvedValue("/home/u/Trash");
+      vi.mocked(runTransfer).mockRejectedValueOnce(
+        "trash: /src/b.txt: not supported",
+      );
+      const rendered = renderTransfer(
+        pane("/src", files, ["/src/a.txt", "/src/b.txt"]),
+        pane("/dest"),
+      );
+      act(() => rendered.result.current.startDelete(false));
+      await act(async () => rendered.openConfirm.mock.calls[0][2]());
+      return rendered;
+    }
+
+    /** 確認の選択肢を選ぶ. */
+    async function choose(
+      openChoice: ReturnType<typeof renderTransfer>["openChoice"],
+      key: string,
+    ) {
+      const choices = openChoice.mock.calls[0][2] as {
+        key: string;
+        run: () => void;
+      }[];
+      await act(async () => choices.find((c) => c.key === key)?.run());
+    }
+
+    it("正常系: 残りの件数と移動先を表示し, Cancel なら何もしないこと", async () => {
+      const { openChoice, setError } = await failToTrash();
+
+      expect(openChoice).toHaveBeenCalledWith(
+        "ゴミ箱を使えません",
+        "ゴミ箱を使えません. 1 件を /home/u/Trash へ移動します.",
+        expect.any(Array),
+      );
+      expect(setError).not.toHaveBeenCalledWith(expect.any(String));
+      await choose(openChoice, "n");
+      expect(runTransfer).toHaveBeenCalledTimes(1);
+    });
+
+    it("正常系: OK なら移し, 移したことと移動先を知らせること", async () => {
+      const { openChoice, notify } = await failToTrash();
+
+      await choose(openChoice, "y");
+
+      expect(runTransfer).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          sources: ["/src/b.txt"],
+          home_trash: true,
+        }),
+        expect.any(Function),
+      );
+      expect(notify).toHaveBeenLastCalledWith(
+        expect.stringContaining(
+          "1 件をホームのゴミ箱へ移動しました: /home/u/Trash",
+        ),
+      );
+    });
+
+    it("異常系: ホームのゴミ箱が分からなければ, 失敗を表示すること", async () => {
+      vi.mocked(getHomeTrashPath).mockRejectedValueOnce("no home");
+      vi.mocked(runTransfer).mockRejectedValueOnce("trash: /src/a.txt: x");
+      const { result, openConfirm, openChoice, setError } = renderTransfer(
+        pane("/src", files),
+        pane("/dest"),
+      );
+
+      act(() => result.current.startDelete(false));
+      await act(async () => openConfirm.mock.calls[0][2]());
+
+      expect(openChoice).not.toHaveBeenCalled();
+      expect(setError).toHaveBeenLastCalledWith("trash: /src/a.txt: x");
+    });
+
+    it("異常系: ゴミ箱以外の失敗は, そのまま表示すること", async () => {
+      vi.mocked(runTransfer).mockRejectedValueOnce("Path does not exist: /x");
+      const { result, openConfirm, openChoice, setError } = renderTransfer(
+        pane("/src", files),
+        pane("/dest"),
+      );
+
+      act(() => result.current.startDelete(false));
+      await act(async () => openConfirm.mock.calls[0][2]());
+
+      expect(openChoice).not.toHaveBeenCalled();
+      expect(setError).toHaveBeenLastCalledWith("Path does not exist: /x");
+    });
   });
 
   describe("startCopy (同じディレクトリ)", () => {

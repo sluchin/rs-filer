@@ -146,7 +146,9 @@ function ChoiceBody({
         }
       }}
     >
-      <p style={{ margin: "0 0 0.75rem 0" }}>{dialog.message}</p>
+      <p style={{ margin: "0 0 0.75rem 0", whiteSpace: "pre-line" }}>
+        {dialog.message}
+      </p>
       <div style={{ display: "flex", gap: "0.5rem" }}>
         {dialog.choices.map((choice, index) => (
           <button

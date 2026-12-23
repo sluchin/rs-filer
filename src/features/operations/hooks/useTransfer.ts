@@ -6,6 +6,7 @@ import {
   checkNestedConflicts,
   checkStaleOverwrites,
   copyFilesToClipboard,
+  getHomeTrashPath,
   getItemInfo,
   readClipboardFiles,
   runTransfer,
@@ -169,6 +170,12 @@ export function useTransfer({
     latestPanes.current = { left: leftPane, right: rightPane };
   });
 
+  /** ゴミ箱に移せなかったときの確認を出す関数 ({@link run} から呼ぶ. 後で定義するので ref にする). */
+  const offerFallback =
+    useRef<(request: TransferRequest, reason: string) => Promise<boolean>>(
+      null,
+    );
+
   /**
    * 操作を実行し, 終わったら対象のマークを解除して, 変更のあったディレクトリを開いているペインを再読み込みします.
    * 途中で失敗しても, 処理済みの分を反映するため再読み込みします.
@@ -209,20 +216,30 @@ export function useTransfer({
         );
         const count = request.sources.length;
         const where = describeTransfer(request);
+        const movedHome =
+          request.home_trash && !summary.cancelled
+            ? await getHomeTrashPath()
+            : null;
         notify(
-          summary.cancelled
-            ? t("{verb} cancelled ({done}/{total} items processed) {where}", {
-                verb: label,
-                done: String(summary.processed),
-                total: String(count),
+          movedHome !== null
+            ? t("Moved {n} items to the home trash: {dir} {where}", {
+                n: String(summary.processed),
+                dir: movedHome,
                 where,
               })
-            : t("{verb} done: {n} items {where}{overwrites}", {
-                verb: label,
-                n: String(summary.processed),
-                where,
-                overwrites,
-              }),
+            : summary.cancelled
+              ? t("{verb} cancelled ({done}/{total} items processed) {where}", {
+                  verb: label,
+                  done: String(summary.processed),
+                  total: String(count),
+                  where,
+                })
+              : t("{verb} done: {n} items {where}{overwrites}", {
+                  verb: label,
+                  n: String(summary.processed),
+                  where,
+                  overwrites,
+                }),
         );
       } catch (e) {
         log.error(
@@ -247,7 +264,10 @@ export function useTransfer({
         }
       }
       // 再読み込みでエラー表示が消えるため, 失敗した場合は最後に表示し直す.
-      if (failure !== null) {
+      if (
+        failure !== null &&
+        (await offerFallback.current?.(request, failure)) !== true
+      ) {
         setError(failure);
       }
     },
@@ -261,6 +281,54 @@ export function useTransfer({
       loadDirectory,
     ],
   );
+
+  /** 最後に描画したときの {@link run}. 確認に答えたときに, その時点の状態で実行するために使う. */
+  const latestRun = useRef(run);
+
+  useLayoutEffect(() => {
+    latestRun.current = run;
+    offerFallback.current = async (request, reason) => {
+      if (
+        request.kind !== "delete" ||
+        request.permanent ||
+        request.home_trash
+      ) {
+        return false;
+      }
+      // 失敗した対象より前は移し終えているので, 残りだけを対象にする
+      const failed = request.sources.findIndex((source) =>
+        reason.startsWith(`trash: ${source}: `),
+      );
+      if (failed < 0) {
+        return false;
+      }
+      const sources = request.sources.slice(failed);
+      let dir: string;
+      try {
+        dir = await getHomeTrashPath();
+      } catch (e) {
+        log.error("home trash is not available", e);
+        return false;
+      }
+      openChoice(
+        t("Cannot use the trash"),
+        t("The trash cannot be used. {n} items will be moved to {dir}.", {
+          n: String(sources.length),
+          dir,
+        }),
+        [
+          {
+            key: "y",
+            label: "OK",
+            run: () =>
+              void latestRun.current({ ...request, sources, home_trash: true }),
+          },
+          { key: "n", label: t("Cancel"), run: () => {} },
+        ],
+      );
+      return true;
+    };
+  });
 
   /**
    * 同名のディレクトリを統合する場合に, 中にある同名のファイルを 1 件ずつ確認してから実行します.

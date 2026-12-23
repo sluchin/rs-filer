@@ -279,6 +279,15 @@ export function runTransfer(
 }
 
 /**
+ * ホームのゴミ箱の場所を返します.
+ *
+ * @returns ゴミ箱のディレクトリのパス. 分からない場合は, エラーの文字列で拒否する.
+ */
+export function getHomeTrashPath(): Promise<string> {
+  return commands.homeTrashPath();
+}
+
+/**
  * 実行中のコピー・移動・削除を中断します.
  *
  * @returns 完了したら解決する Promise. 失敗した場合は, エラーの文字列で拒否する.

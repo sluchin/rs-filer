@@ -3,6 +3,7 @@
 //! 処理は別スレッドで実行し, 進捗は Tauri の [`Channel`](tauri::ipc::Channel) でフロントエンドへ送ります.
 //! 中断は [`TransferState`] の中断フラグで受け付け, 大きなファイルはチャンクごとにフラグを確認します.
 
+use super::home_trash::{self, HomeTrash};
 use super::ops::rename_noreplace;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -59,6 +60,9 @@ pub struct TransferRequest {
     /// true の場合, 削除でゴミ箱を使わず完全に削除する.
     #[serde(default)]
     pub permanent: bool,
+    /// true の場合, 削除でホームのゴミ箱 ([`HomeTrash`]) へ移す (`permanent` より優先する).
+    #[serde(default)]
+    pub home_trash: bool,
     /// コピー時に指定した名前でコピーする (Copy のみ. 単一ファイルに限定).
     #[serde(default)]
     pub dest_name: Option<String>,
@@ -124,7 +128,7 @@ impl TransferState {
 }
 
 /// 処理を止める理由.
-enum Stop {
+pub(super) enum Stop {
     /// 中断が要求された.
     Cancelled,
     /// エラーが発生した.
@@ -146,21 +150,21 @@ fn at<'a>(op: &'a str, path: &'a Path) -> impl Fn(std::io::Error) -> Stop + 'a {
 }
 
 /// 処理の進み具合と, 中断・通知の窓口.
-struct Progress<'a> {
+pub(super) struct Progress<'a> {
     /// 中断フラグ.
-    cancel: &'a AtomicBool,
+    pub(super) cancel: &'a AtomicBool,
     /// コピー・移動しないファイルのパス.
-    skip: &'a HashSet<PathBuf>,
+    pub(super) skip: &'a HashSet<PathBuf>,
     /// 進捗を通知する関数.
-    on_progress: &'a mut dyn FnMut(TransferProgress),
+    pub(super) on_progress: &'a mut dyn FnMut(TransferProgress),
     /// 処理済みの量.
-    done: u64,
+    pub(super) done: u64,
     /// 全体の量.
-    total: u64,
+    pub(super) total: u64,
     /// 最後に通知した時刻. まだ通知していない場合は `None`.
-    last_sent: Option<Instant>,
+    pub(super) last_sent: Option<Instant>,
     /// 測り終えたディレクトリ以下の合計サイズ. 全体量を求めたときの結果を使い回し, 同じディレクトリを測り直さないために使う.
-    sizes: HashMap<PathBuf, u64>,
+    pub(super) sizes: HashMap<PathBuf, u64>,
 }
 
 impl Progress<'_> {
@@ -1086,7 +1090,7 @@ fn plan_placements(request: &TransferRequest) -> Result<Vec<(PathBuf, PathBuf)>,
 /// # Returns
 ///
 /// 成功した場合は [`Ok`]. 中断・失敗した場合は [`Stop`].
-fn move_one(
+pub(super) fn move_one(
     src: &Path,
     dst: &Path,
     overwrite: bool,
@@ -1206,19 +1210,46 @@ pub fn transfer_with(
     trasher: &dyn Fn(&Path) -> Result<(), String>,
     on_progress: &mut dyn FnMut(TransferProgress),
 ) -> Result<TransferSummary, String> {
+    let home = HomeTrash::of_this_os();
+    transfer_into(request, cancel, renamer, trasher, home, on_progress)
+}
+
+/// [`transfer_with`] の本体です. ホームのゴミ箱も, 渡されたものを使います.
+///
+/// # Arguments
+///
+/// * `request` - 依頼.
+/// * `cancel` - 中断フラグ.
+/// * `renamer` - 名前を変更する関数.
+/// * `trasher` - ゴミ箱へ移動する関数.
+/// * `home` - ホームのゴミ箱 (分からなければ `None`).
+/// * `on_progress` - 進捗を通知する関数.
+///
+/// # Returns
+///
+/// [`transfer_with`] と同じです.
+fn transfer_into(
+    request: &TransferRequest,
+    cancel: &AtomicBool,
+    renamer: &dyn Fn(&Path, &Path) -> std::io::Result<()>,
+    trasher: &dyn Fn(&Path) -> Result<(), String>,
+    home: Option<HomeTrash>,
+    on_progress: &mut dyn FnMut(TransferProgress),
+) -> Result<TransferSummary, String> {
     if request.sources.is_empty() {
         let message = "No targets".to_string();
         log::error!("{}", message);
         return Err(message);
     }
     log::info!(
-        "{:?} started: {} items sources={:?} dest_dir={:?} overwrite={} permanent={}",
+        "{:?} started: {} items sources={:?} dest_dir={:?} overwrite={} permanent={} home_trash={}",
         request.kind,
         request.sources.len(),
         request.sources,
         request.dest_dir,
         request.overwrite,
-        request.permanent
+        request.permanent,
+        request.home_trash
     );
     let started = std::time::Instant::now();
     let skip: HashSet<PathBuf> = request.skip.iter().map(PathBuf::from).collect();
@@ -1226,6 +1257,17 @@ pub fn transfer_with(
     // 削除は件数, コピー・移動はバイト数で進捗を数えるため, 種類ごとに全体量の求め方が異なる.
     // try_for_each は, 途中の要素が Err (中断・失敗) を返した時点でそこで止まり, 残りは処理しない.
     let result = match request.kind {
+        TransferKind::Delete if request.home_trash => match home {
+            Some(trash) => move_to_home_trash(
+                request,
+                &trash,
+                cancel,
+                renamer,
+                on_progress,
+                &mut processed,
+            ),
+            None => Err(Stop::Failed("Home directory is not found".to_string())),
+        },
         TransferKind::Delete => {
             let mut progress = Progress {
                 cancel,
@@ -1304,6 +1346,52 @@ pub fn transfer_with(
             Err(message)
         }
     }
+}
+
+/// 依頼の対象を, 順にホームのゴミ箱へ移します. 別のディスクへのコピーになるので, 進捗はバイト数で数えます.
+///
+/// # Arguments
+///
+/// * `request` - 依頼.
+/// * `trash` - ホームのゴミ箱.
+/// * `cancel` - 中断フラグ.
+/// * `renamer` - 名前の変更を行う関数.
+/// * `on_progress` - 進捗を通知する関数.
+/// * `processed` - 移し終えた数を入れる.
+///
+/// # Returns
+///
+/// 成功した場合は [`Ok`]. 中断・失敗した場合は [`Stop`].
+fn move_to_home_trash(
+    request: &TransferRequest,
+    trash: &HomeTrash,
+    cancel: &AtomicBool,
+    renamer: &dyn Fn(&Path, &Path) -> std::io::Result<()>,
+    on_progress: &mut dyn FnMut(TransferProgress),
+    processed: &mut usize,
+) -> Result<(), Stop> {
+    let mut sizes = HashMap::new();
+    let total = request
+        .sources
+        .iter()
+        .map(|source| tree_size(Path::new(source), &mut sizes))
+        .sum();
+    let skip = HashSet::new();
+    let mut progress = Progress {
+        cancel,
+        skip: &skip,
+        on_progress,
+        done: 0,
+        total,
+        last_sent: None,
+        sizes,
+    };
+    request.sources.iter().try_for_each(|source| {
+        progress.check()?;
+        home_trash::move_into(Path::new(source), trash, renamer, &mut progress)?;
+        *processed += 1;
+        Ok(())
+    })
 }
 
 /// 1 つの対象を削除します.

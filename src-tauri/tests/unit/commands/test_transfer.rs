@@ -17,6 +17,7 @@ fn request(kind: TransferKind, sources: &[&Path], dest: Option<&Path>) -> Transf
         dest_dir: dest.map(|p| p.to_string_lossy().into_owned()),
         overwrite: false,
         permanent: true,
+        home_trash: false,
         dest_name: None,
         skip: Vec::new(),
     }
@@ -1648,4 +1649,44 @@ fn test_copy_tree_removes_created_directory_on_cancel() {
 
     assert!(matches!(result, Err(Stop::Cancelled)));
     assert!(!dst.exists());
+}
+
+#[test]
+fn test_transfer_into_moves_the_targets_to_the_home_trash() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("a.txt");
+    std::fs::write(&src, "abc").unwrap();
+    let request = TransferRequest {
+        kind: TransferKind::Delete,
+        sources: vec![src.to_string_lossy().into_owned()],
+        dest_dir: None,
+        overwrite: false,
+        permanent: false,
+        home_trash: true,
+        dest_name: None,
+        skip: Vec::new(),
+    };
+    let cancel = AtomicBool::new(false);
+    let run = |home| {
+        transfer_into(
+            &request,
+            &cancel,
+            &rename_noreplace,
+            &|_| Err("unused".to_string()),
+            home,
+            &mut |_| {},
+        )
+    };
+
+    assert_eq!(
+        run(None).unwrap_err(),
+        "Home directory is not found".to_string()
+    );
+    let trash = HomeTrash {
+        dir: dir.path().join("trash"),
+        freedesktop: false,
+    };
+    assert_eq!(run(Some(trash)).unwrap().processed, 1);
+    assert!(!src.exists());
+    assert!(dir.path().join("trash/a.txt").exists());
 }
