@@ -41,6 +41,20 @@ fn test_locale_language_defaults_to_english() {
     assert_eq!(locale_language(env(&[("LANG", "JA_JP")])), "ja");
 }
 
+/// 環境変数が無ければ、OS の表示言語を使います. 環境変数があれば、そちらが先です.
+#[test]
+fn test_language_with_os_falls_back_to_the_os_language() {
+    let os = || Some("ja-JP".to_string());
+    assert_eq!(language_with_os(env(&[]), os()), "ja");
+    assert_eq!(language_with_os(env(&[("LANG", "")]), os()), "ja");
+    assert_eq!(
+        language_with_os(env(&[("LANG", "en_US.UTF-8")]), os()),
+        "en"
+    );
+    assert_eq!(language_with_os(env(&[("LC_ALL", "C")]), os()), "en");
+    assert_eq!(language_with_os(env(&[]), None), "en");
+}
+
 /// 実際の環境でも、空でない言語を返します.
 #[test]
 fn test_ui_language_is_not_empty() {
