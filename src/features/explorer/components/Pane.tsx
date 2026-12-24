@@ -1,5 +1,5 @@
 import { memo, type ReactElement } from "react";
-import type { FileEntry, PaneId, PaneState } from "../types";
+import type { FileEntry, PaneId, PaneState, SortKey } from "../types";
 import type {
   ColumnWidths,
   PaneColumnWidths,
@@ -43,6 +43,8 @@ export interface PaneProps {
     x: number,
     y: number,
   ) => void;
+  /** 列の見出しを押したときのハンドラー. */
+  onSortColumn: (key: SortKey) => void;
   /** パス入力欄の要素を受け取る ref コールバック. */
   pathInputRef: (element: HTMLInputElement | null) => void;
   /** 絞り込み入力欄の要素を受け取る ref コールバック. */
@@ -74,6 +76,7 @@ function Pane({
   onItemClick,
   onItemOpen,
   onItemContextMenu,
+  onSortColumn,
   pathInputRef,
   filterInputRef,
   paneColumnWidths,
@@ -138,6 +141,8 @@ function Pane({
         onItemOpen={onItemOpen}
         onItemContextMenu={onItemContextMenu}
         columnWidths={columnWidths}
+        sort={state.sort}
+        onSortColumn={onSortColumn}
         onColumnWidthChange={(widths) =>
           onColumnWidthChange(state.currentPath, widths)
         }

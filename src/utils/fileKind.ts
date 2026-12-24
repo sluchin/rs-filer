@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 /**
  * ファイル一覧とツリーのアイコンの種類.
  */
@@ -19,6 +21,27 @@ export type FileKind =
   | "text"
   | "font"
   | "file";
+
+/** 一覧の「種類」の列に出す名前 (翻訳のキー). */
+const KIND_LABELS: Record<FileKind, string> = {
+  dir: "Directory",
+  parent: "Directory",
+  image: "Image",
+  video: "Video",
+  audio: "Audio",
+  archive: "Archive",
+  pdf: "PDF",
+  document: "Document",
+  spreadsheet: "Spreadsheet",
+  presentation: "Presentation",
+  code: "Source code",
+  script: "Script",
+  executable: "Executable",
+  config: "Settings file",
+  text: "Text",
+  font: "Font",
+  file: "File",
+};
 
 /** 拡張子 (小文字. `.` を除く) から種類への対応. */
 const EXTENSIONS: Record<string, FileKind> = {};
@@ -95,4 +118,15 @@ export function fileKind(name: string, isDir: boolean): FileKind {
   const ext = dot >= 0 ? lower.slice(dot + 1) : "";
   const base = dot > 0 ? lower.slice(0, dot) : lower;
   return EXTENSIONS[ext] ?? NAMES[base] ?? "file";
+}
+
+/**
+ * 一覧の「種類」の列に出す文字列を返します.
+ *
+ * @param name - ファイルまたはディレクトリの名前.
+ * @param isDir - ディレクトリの場合は true.
+ * @returns 表示する種類.
+ */
+export function kindLabel(name: string, isDir: boolean): string {
+  return t(KIND_LABELS[fileKind(name, isDir)]);
 }

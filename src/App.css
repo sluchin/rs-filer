@@ -311,6 +311,30 @@ body,
   font-size: 0.85em;
 }
 
+.col-kind {
+  width: 112px;
+  min-width: 30px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 4px;
+  box-sizing: border-box;
+}
+
+.file-header-row > span[data-sortable] {
+  cursor: pointer;
+}
+
+.file-header-row > span[data-sort="asc"]::after {
+  content: " ▲";
+  font-size: 0.7em;
+}
+
+.file-header-row > span[data-sort="desc"]::after {
+  content: " ▼";
+  font-size: 0.7em;
+}
+
 .col-size {
   width: 72px;
   min-width: 30px;

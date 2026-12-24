@@ -112,6 +112,9 @@ pub struct ColumnWidths {
     /// ファイル名の列の幅 (px).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub col_name: Option<u32>,
+    /// 種類の列の幅 (px).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub col_kind: Option<u32>,
     /// サイズの列の幅 (px).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub col_size: Option<u32>,

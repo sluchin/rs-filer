@@ -1,5 +1,6 @@
 import type { FileEntry, SortKey, SortOption } from "./types";
 import { t } from "../../i18n";
+import { kindLabel } from "../../utils/fileKind";
 
 /**
  * 表示の絞り込み・並べ替えに使う設定.
@@ -23,6 +24,8 @@ export const SORT_CYCLE: SortOption[] = [
   { key: "size", desc: true },
   { key: "ext", desc: false },
   { key: "ext", desc: true },
+  { key: "kind", desc: false },
+  { key: "kind", desc: true },
 ];
 
 /** ソートの基準の表示名. */
@@ -31,6 +34,7 @@ const SORT_LABELS: Record<SortKey, string> = {
   ext: "Extension",
   size: "Size",
   date: "Modified",
+  kind: "Type",
 };
 
 /**
@@ -64,6 +68,17 @@ export function nextSort(current: SortOption): SortOption {
  */
 export function reverseSort(current: SortOption): SortOption {
   return { key: current.key, desc: !current.desc };
+}
+
+/**
+ * 列の見出しを押したときのソートの設定を返します. 今の基準の列なら向きを逆にし, ほかの列なら昇順にします.
+ *
+ * @param current - 現在のソートの設定.
+ * @param key - 押した列の基準.
+ * @returns 新しいソートの設定.
+ */
+export function sortByColumn(current: SortOption, key: SortKey): SortOption {
+  return current.key === key ? reverseSort(current) : { key, desc: false };
 }
 
 /**
@@ -109,6 +124,8 @@ interface DecoratedEntry {
   size: number;
   /** 更新日時 (日時の順で並べるときに使う). */
   date: number;
+  /** 種類の名前 (種類の順で並べるときに使う). */
+  kind: string;
 }
 
 /**
@@ -136,6 +153,8 @@ function compareDecorated(
       result = nameCollator.compare(a.ext, b.ext);
     } else if (sort.key === "size") {
       result = a.size - b.size;
+    } else if (sort.key === "kind") {
+      result = nameCollator.compare(a.kind, b.kind);
     }
   }
   if (result === 0) {
@@ -158,6 +177,7 @@ function compareDecorated(
 export function deriveFiles(all: FileEntry[], view: ViewOptions): FileEntry[] {
   const needle = (view.filter ?? "").toLowerCase();
   const isExt = view.sort.key === "ext";
+  const isKind = view.sort.key === "kind";
 
   const decorated: DecoratedEntry[] = [];
   for (const f of all) {
@@ -170,6 +190,7 @@ export function deriveFiles(all: FileEntry[], view: ViewOptions): FileEntry[] {
         ext: isExt && !f.is_dir ? extensionOf(f.name) : "",
         size: f.size ?? 0,
         date: f.modified ?? 0,
+        kind: isKind && !f.is_dir ? kindLabel(f.name, false) : "",
       });
     }
   }

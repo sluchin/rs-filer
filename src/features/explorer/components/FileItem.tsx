@@ -5,7 +5,7 @@ import {
   formatSize,
 } from "../../../utils/formatters";
 import type { FileEntry } from "../types";
-import { fileKind } from "../../../utils/fileKind";
+import { fileKind, kindLabel } from "../../../utils/fileKind";
 import FileIcon from "./FileIcon";
 
 /**
@@ -20,7 +20,7 @@ interface FileItemProps {
   marked: boolean;
   /** 削除の印 (Dired の `D`) が付いているかどうか. */
   flagged?: boolean;
-  /** 詳細 (サイズ・更新日時・属性) を表示するかどうか. */
+  /** 詳細 (種類・サイズ・更新日時・属性) を表示するかどうか. */
   showDetails: boolean;
   /** 行の高さを測るための ref コールバック (仮想スクロール用). */
   measureRef: (element: HTMLElement | null) => void;
@@ -32,6 +32,8 @@ interface FileItemProps {
   onContextMenu: (x: number, y: number) => void;
   /** ファイル名列のスタイル. */
   colNameStyle?: CSSProperties;
+  /** 種類列のスタイル. */
+  colKindStyle?: CSSProperties;
   /** サイズ列のスタイル. */
   colSizeStyle?: CSSProperties;
   /** 日付列のスタイル. */
@@ -43,7 +45,7 @@ interface FileItemProps {
 }
 
 /**
- * ファイル一覧の 1 行分 (名前・サイズ・更新日時・属性).
+ * ファイル一覧の 1 行分 (名前・種類・サイズ・更新日時・属性).
  *
  * 名前の列には, 長い名前が「…」で省略されていても全体を確認できるよう, 名前をツールチップ (`title`) で付けます.
  *
@@ -61,6 +63,7 @@ export default function FileItem({
   onDoubleClick,
   onContextMenu,
   colNameStyle,
+  colKindStyle,
   colSizeStyle,
   colDateStyle,
   colAttrStyle,
@@ -92,6 +95,9 @@ export default function FileItem({
       </span>
       {showDetails && (
         <>
+          <span className="col-kind" style={colKindStyle}>
+            {kindLabel(file.name, file.is_dir)}
+          </span>
           <span className="col-size" style={colSizeStyle}>
             {formatSize(file)}
           </span>

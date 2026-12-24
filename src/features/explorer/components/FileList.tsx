@@ -6,7 +6,8 @@ import {
   useState,
   type ReactElement,
 } from "react";
-import type { FileEntry } from "../types";
+import type { FileEntry, SortKey, SortOption } from "../types";
+import { kindLabel } from "../../../utils/fileKind";
 import type { ColumnWidths } from "../../../features/settings/types";
 import {
   formatAttributes,
@@ -27,8 +28,24 @@ const ICON_COLUMN_WIDTH = 21;
 /** 列の幅の最小値 (px). */
 const MIN_COLUMN_WIDTH = 30;
 
-/** サイズ・更新日時・属性の列の, 幅を保存していないときの幅 (px). CSS の `.col-size` などと同じ. */
-const DEFAULT_COLUMN_WIDTH = { col_size: 72, col_date: 136, col_attr: 92 };
+/** 種類・サイズ・更新日時・属性の列の, 幅を保存していないときの幅 (px). CSS の `.col-size` などと同じ. */
+const DEFAULT_COLUMN_WIDTH = {
+  col_kind: 112,
+  col_size: 72,
+  col_date: 136,
+  col_attr: 92,
+};
+
+/** 並べ替えの向きの印 (CSS の `[data-sort]::after`) の幅 (px). 内容に合わせた幅に足す. */
+const SORT_MARK_WIDTH = 14;
+
+/** 見出しを押して並べ替えられる列と, その基準. */
+const COLUMN_SORT_KEY: Partial<Record<ColumnName, SortKey>> = {
+  col_name: "name",
+  col_kind: "kind",
+  col_size: "size",
+  col_date: "date",
+};
 
 /** ヘッダーの境界線をつかめる範囲 (境界線から左右にこの px 未満). */
 const BORDER_GRAB_RANGE = 6;
@@ -36,12 +53,14 @@ const BORDER_GRAB_RANGE = 6;
 /** 文字の左右の余白 (4 + 4) と, ヘッダーの右の区切り線 (1) の幅 (px). 内容に合わせた幅に足す. */
 const CELL_PADDING = 9;
 
-/** 一覧の列の名前. 左から, 名前・サイズ・更新日時・属性. */
-type ColumnName = "col_name" | "col_size" | "col_date" | "col_attr";
+/** 一覧の列の名前. 左から, 名前・種類・サイズ・更新日時・属性. */
+type ColumnName =
+  "col_name" | "col_kind" | "col_size" | "col_date" | "col_attr";
 
 /** 列を, 左から並べた順序. */
 const COLUMN_ORDER: ColumnName[] = [
   "col_name",
+  "col_kind",
   "col_size",
   "col_date",
   "col_attr",
@@ -66,6 +85,11 @@ const COLUMN_TEXT: Record<
     title: "File name",
     cell: (f) => f.name,
     extra: ICON_COLUMN_WIDTH,
+  },
+  col_kind: {
+    title: "Type",
+    cell: (f) => kindLabel(f.name, f.is_dir),
+    extra: 0,
   },
   col_size: { title: "Size", cell: (f) => formatSize(f), extra: 0 },
   col_date: {
@@ -135,6 +159,10 @@ interface FileListProps {
   columnWidths?: ColumnWidths;
   /** 列幅が変更されたときのハンドラー. */
   onColumnWidthChange?: (widths: ColumnWidths) => void;
+  /** 今のソートの設定 (基準の列の見出しに向きの印を付ける). */
+  sort?: SortOption;
+  /** 列の見出しを押したときのハンドラー. */
+  onSortColumn?: (key: SortKey) => void;
 }
 
 /**
@@ -156,6 +184,7 @@ function ParentRow({
   onClick: () => void;
   onDoubleClick: () => void;
   colNameStyle?: React.CSSProperties;
+  colKindStyle?: React.CSSProperties;
   colSizeStyle?: React.CSSProperties;
   colDateStyle?: React.CSSProperties;
   colAttrStyle?: React.CSSProperties;
@@ -203,6 +232,8 @@ export default function FileList({
   onItemContextMenu,
   columnWidths: savedWidths = {},
   onColumnWidthChange,
+  sort,
+  onSortColumn,
 }: FileListProps): ReactElement {
   const [drag, setDrag] = useState<ColumnDrag | null>(null);
   // ドラッグ中の列幅. 離すまでは表示だけを変え, 離したときに 1 回だけ `onColumnWidthChange` で知らせる
@@ -214,6 +245,8 @@ export default function FileList({
   // マウスが, ヘッダーの境界線の上にあるか. あるときは, つかめることを示すカーソルにする.
   const [overBorder, setOverBorder] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
+  // 列の境界線を押したかどうか. 境界線の操作 (幅の変更) のあとの click では, 並べ替えない.
+  const pressedBorder = useRef(false);
 
   const totalCount = files.length + (hasParent ? 1 : 0);
   const {
@@ -275,9 +308,16 @@ export default function FileList({
         measureTextWidth(t(title)),
         ...files.map((f) => measureTextWidth(cell(f)) + extra),
       );
-      return Math.max(Math.ceil(widest) + CELL_PADDING, minWidthOf(column));
+      const mark =
+        sort && COLUMN_SORT_KEY[column] === sort.key
+          ? measureTextWidth(t(title)) + SORT_MARK_WIDTH
+          : 0;
+      return Math.max(
+        Math.ceil(Math.max(widest, mark)) + CELL_PADDING,
+        minWidthOf(column),
+      );
     },
-    [files, measureTextWidth],
+    [files, measureTextWidth, sort],
   );
 
   // 各列のスタイル. 名前の列は, 幅を保存していなければ残りの幅を使い (属性の列が, ペインの右はじに合う),
@@ -298,6 +338,7 @@ export default function FileList({
 
   const fixedStyle = (width: number | undefined) =>
     width === undefined ? undefined : { width: `${width}px`, flex: "none" };
+  const colKindStyle = fixedStyle(columnWidths.col_kind);
   const colSizeStyle = fixedStyle(columnWidths.col_size);
   const colDateStyle = fixedStyle(columnWidths.col_date);
   const colAttrStyle = fixedStyle(columnWidths.col_attr);
@@ -305,6 +346,7 @@ export default function FileList({
   // 行とヘッダーの最小の幅 (すべての列が収まる幅). これより狭いペインでは, 横にスクロールする.
   const totalWidth =
     (nameWidth ?? minWidthOf("col_name")) +
+    (columnWidths.col_kind ?? DEFAULT_COLUMN_WIDTH.col_kind) +
     (columnWidths.col_size ?? DEFAULT_COLUMN_WIDTH.col_size) +
     (columnWidths.col_date ?? DEFAULT_COLUMN_WIDTH.col_date) +
     (columnWidths.col_attr ?? DEFAULT_COLUMN_WIDTH.col_attr);
@@ -323,7 +365,7 @@ export default function FileList({
     // マウスの操作のときだけ呼ぶので, ヘッダーは必ずある
     const header = headerRef.current as HTMLDivElement;
     const spans = header.querySelectorAll(
-      ".col-name, .col-size, .col-date, .col-attr",
+      ".col-name, .col-kind, .col-size, .col-date, .col-attr",
     );
     if (spans.length < 2) return null;
 
@@ -350,11 +392,13 @@ export default function FileList({
   const handleHeaderMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const column = detectColumn(e.clientX);
+      pressedBorder.current = column !== null;
       if (!column) {
         return;
       }
       const widths: Required<ColumnWidths> = {
         col_name: columnWidths.col_name ?? measureColumn("col_name"),
+        col_kind: columnWidths.col_kind ?? measureColumn("col_kind"),
         col_size: columnWidths.col_size ?? measureColumn("col_size"),
         col_date: columnWidths.col_date ?? measureColumn("col_date"),
         col_attr: columnWidths.col_attr ?? measureColumn("col_attr"),
@@ -410,6 +454,20 @@ export default function FileList({
     [detectColumn, getAutoFitWidth, columnWidths, onColumnWidthChange],
   );
 
+  // 見出し 1 つ分の属性. 並べ替えの基準なら向きの印を付け, 押すと並べ替える.
+  const headerCell = (column: ColumnName) => {
+    const key = COLUMN_SORT_KEY[column] as SortKey;
+    return {
+      "data-sortable": true,
+      "data-sort": sort?.key === key ? (sort.desc ? "desc" : "asc") : undefined,
+      onClick: () => {
+        if (!pressedBorder.current) {
+          onSortColumn?.(key);
+        }
+      },
+    };
+  };
+
   const rows: ReactElement[] = [];
   for (let row = start; row < end; row++) {
     // 行の高さはどれも同じ想定なので, 描画する範囲の先頭の行だけを測ればよい.
@@ -425,6 +483,7 @@ export default function FileList({
           onClick={onParentClick}
           onDoubleClick={onParent}
           colNameStyle={colNameStyle}
+          colKindStyle={colKindStyle}
           colSizeStyle={colSizeStyle}
           colDateStyle={colDateStyle}
           colAttrStyle={colAttrStyle}
@@ -450,6 +509,7 @@ export default function FileList({
         onDoubleClick={() => onItemOpen(idx, file)}
         onContextMenu={(x, y) => onItemContextMenu(idx, file, x, y)}
         colNameStyle={colNameStyle}
+        colKindStyle={colKindStyle}
         colSizeStyle={colSizeStyle}
         colDateStyle={colDateStyle}
         colAttrStyle={colAttrStyle}
@@ -480,15 +540,34 @@ export default function FileList({
             transform: scrollLeft ? `translateX(${-scrollLeft}px)` : undefined,
           }}
         >
-          <span className="col-name" style={headerNameStyle}>
+          <span
+            className="col-name"
+            style={headerNameStyle}
+            {...headerCell("col_name")}
+          >
             {t("File name")}
           </span>
           {showDetails && (
             <>
-              <span className="col-size" style={colSizeStyle}>
+              <span
+                className="col-kind"
+                style={colKindStyle}
+                {...headerCell("col_kind")}
+              >
+                {t("Type")}
+              </span>
+              <span
+                className="col-size"
+                style={colSizeStyle}
+                {...headerCell("col_size")}
+              >
                 {t("Size")}
               </span>
-              <span className="col-date" style={colDateStyle}>
+              <span
+                className="col-date"
+                style={colDateStyle}
+                {...headerCell("col_date")}
+              >
                 {t("Modified")}
               </span>
               <span className="col-attr" style={colAttrStyle}>

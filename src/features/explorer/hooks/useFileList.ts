@@ -318,12 +318,18 @@ export function useFileList(onError: (message: string) => void) {
    * カーソルは, 同じ名前の項目があればその項目に合わせます.
    *
    * @param pane - 対象のペイン識別子.
-   * @param patch - 変更する設定.
+   * @param patch - 変更する設定. 今の状態から決めるときは, 状態を受け取る関数.
    */
   const setView = useCallback(
-    (pane: PaneId, patch: ViewPatch): void => {
+    (
+      pane: PaneId,
+      patch: ViewPatch | ((prev: PaneState) => ViewPatch),
+    ): void => {
       updatePane(pane, (prev) => {
-        const next = { ...prev, ...patch };
+        const next = {
+          ...prev,
+          ...(typeof patch === "function" ? patch(prev) : patch),
+        };
         const files = deriveFiles(next.allFiles, next);
         const name = prev.files[prev.selectedIndex]?.name;
         return {

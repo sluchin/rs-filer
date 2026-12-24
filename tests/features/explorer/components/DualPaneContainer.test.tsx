@@ -46,6 +46,7 @@ const handlers = {
   onItemClick: vi.fn(),
   onItemOpen: vi.fn(),
   onItemContextMenu: vi.fn(),
+  onSortColumn: vi.fn(),
   registerPathInput: vi.fn(),
   registerFilterInput: vi.fn(),
   onColumnWidthChange: vi.fn(),

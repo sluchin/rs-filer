@@ -21,8 +21,8 @@ import { useFileList } from "./features/explorer/hooks/useFileList";
 import { useMarks } from "./features/explorer/hooks/useMarks";
 import { useNavigation } from "./features/explorer/hooks/useNavigation";
 import DriveSelector from "./features/explorer/components/DriveSelector";
-import type { FileEntry, PaneId } from "./features/explorer/types";
-import { sortLabel } from "./features/explorer/view";
+import type { FileEntry, PaneId, SortKey } from "./features/explorer/types";
+import { sortByColumn, sortLabel } from "./features/explorer/view";
 import { getBaseName, getParentPath } from "./utils/path";
 import CommandPalette from "./features/keybindings/components/CommandPalette";
 import HelpDialog from "./features/keybindings/components/HelpDialog";
@@ -367,6 +367,15 @@ export default function App(): ReactElement {
     [updatePane],
   );
 
+  // 列の見出しを押したら, その列で並べ替える (同じ列なら向きを逆にする).
+  const handleSortColumn = useCallback(
+    (pane: PaneId, key: SortKey): void => {
+      setActivePane(pane);
+      setView(pane, (prev) => ({ sort: sortByColumn(prev.sort, key) }));
+    },
+    [setView],
+  );
+
   // メニューの「ファイルを開く」は, カーソルを移したあとの状態で動かすため, 常に最新の関数を呼ぶ.
   const openEntryLatest = useStableCallback(openEntry);
 
@@ -709,6 +718,7 @@ export default function App(): ReactElement {
           onItemClick={handleItemClick}
           onItemOpen={handleItemOpen}
           onItemContextMenu={handleItemContextMenu}
+          onSortColumn={handleSortColumn}
           overrides={paneOverrides}
           registerPathInput={registerPathInput}
           registerFilterInput={registerFilterInput}

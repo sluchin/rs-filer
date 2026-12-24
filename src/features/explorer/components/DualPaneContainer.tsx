@@ -1,5 +1,5 @@
 import { useMemo, type ReactElement } from "react";
-import type { FileEntry, PaneId, PaneState } from "../types";
+import type { FileEntry, PaneId, PaneState, SortKey } from "../types";
 import type {
   ColumnWidths,
   PaneColumnWidths,
@@ -40,6 +40,8 @@ interface DualPaneContainerProps {
     x: number,
     y: number,
   ) => void;
+  /** 列の見出しを押したときのハンドラー. */
+  onSortColumn: (pane: PaneId, key: SortKey) => void;
   /** ペインの通常表示を差し替える内容 (プレビュー・詳細・ブックマーク一覧・履歴・ツリーなど). 無いペインは通常表示のまま. */
   overrides: Partial<Record<PaneId, ReactElement>>;
   /** パス入力欄の要素を登録するハンドラー. */
@@ -66,6 +68,7 @@ type PaneHandlers = Pick<
   | "onItemClick"
   | "onItemOpen"
   | "onItemContextMenu"
+  | "onSortColumn"
   | "pathInputRef"
   | "filterInputRef"
 >;
@@ -90,6 +93,7 @@ function bindPane(
     | "onItemClick"
     | "onItemOpen"
     | "onItemContextMenu"
+    | "onSortColumn"
     | "registerPathInput"
     | "registerFilterInput"
   >,
@@ -105,6 +109,7 @@ function bindPane(
     onItemOpen: (index, file) => props.onItemOpen(paneId, index, file),
     onItemContextMenu: (index, file, x, y) =>
       props.onItemContextMenu(paneId, index, file, x, y),
+    onSortColumn: (key) => props.onSortColumn(paneId, key),
     pathInputRef: (element) => props.registerPathInput(paneId, element),
     filterInputRef: (element) => props.registerFilterInput(paneId, element),
   };
@@ -132,6 +137,7 @@ export default function DualPaneContainer({
   onItemClick,
   onItemOpen,
   onItemContextMenu,
+  onSortColumn,
   overrides,
   registerPathInput,
   registerFilterInput,
@@ -150,6 +156,7 @@ export default function DualPaneContainer({
       onItemClick,
       onItemOpen,
       onItemContextMenu,
+      onSortColumn,
       registerPathInput,
       registerFilterInput,
     };
@@ -164,6 +171,7 @@ export default function DualPaneContainer({
     onItemClick,
     onItemOpen,
     onItemContextMenu,
+    onSortColumn,
     registerPathInput,
     registerFilterInput,
   ]);

@@ -1,14 +1,17 @@
 import { describe, it, expect } from "vitest";
 import type { FileEntry } from "@/features/explorer/types";
 import {
+  compareNames,
   compilePattern,
   deriveFiles,
   extensionOf,
   nextSort,
   reverseSort,
   SORT_CYCLE,
+  sortByColumn,
   sortLabel,
 } from "@/features/explorer/view";
+import { kindLabel } from "@/utils/fileKind";
 
 const entry = (name: string, over: Partial<FileEntry> = {}): FileEntry => ({
   name,
@@ -195,5 +198,54 @@ describe("nextSort / sortLabel", () => {
     expect(sortLabel({ key: "date", desc: true })).toBe("更新日時 ↓");
     expect(sortLabel({ key: "ext", desc: false })).toBe("拡張子 ↑");
     expect(sortLabel({ key: "size", desc: false })).toBe("サイズ ↑");
+  });
+});
+
+describe("列の見出しと種類の順", () => {
+  const entry = (name: string, is_dir = false): FileEntry => ({
+    name,
+    path: `/d/${name}`,
+    is_dir,
+    size: 0,
+    modified: 0,
+    readonly: false,
+    hidden: false,
+  });
+
+  it("正常系: 同じ基準の列なら向きを逆にし, ほかの列なら昇順にすること", () => {
+    expect(sortByColumn({ key: "size", desc: false }, "size")).toEqual({
+      key: "size",
+      desc: true,
+    });
+    expect(sortByColumn({ key: "size", desc: true }, "date")).toEqual({
+      key: "date",
+      desc: false,
+    });
+  });
+
+  it("正常系: 種類の順は, 種類の名前で並べ, 同じ種類は名前で並べること. ディレクトリは上のまま", () => {
+    const all = [
+      entry("b.txt"),
+      entry("z.png"),
+      entry("sub", true),
+      entry("a.txt"),
+    ];
+    const names = (desc: boolean): string[] =>
+      deriveFiles(all, {
+        showHidden: false,
+        filter: null,
+        sort: { key: "kind", desc },
+      }).map((f) => f.name);
+    const byKind = [...all]
+      .filter((f) => !f.is_dir)
+      .sort(
+        (a, b) =>
+          compareNames(kindLabel(a.name, false), kindLabel(b.name, false)) ||
+          compareNames(a.name, b.name),
+      )
+      .map((f) => f.name);
+
+    expect(names(false)).toEqual(["sub", ...byKind]);
+    expect(names(true)).toEqual(["sub", ...[...byKind].reverse()]);
   });
 });

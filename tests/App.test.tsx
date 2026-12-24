@@ -2133,8 +2133,28 @@ describe("App (表示・ソート・絞り込み)", () => {
     await user.keyboard("ss");
     expect(statusText()).toContain("拡張子 ↓");
 
+    await user.keyboard("ss");
+    expect(statusText()).toContain("種類 ↓");
+
     await user.keyboard("s");
     expect(statusText()).toContain("名前 ↑");
+  });
+
+  it("正常系: 列の見出しを押すと, その列で並べ替え, もう一度で向きが逆になること", async () => {
+    mockPhase4();
+    await renderLoaded();
+    const header = (): HTMLElement =>
+      document.querySelector(".file-header .col-name") as HTMLElement;
+    expect(leftNames()).toEqual(["FolderA", "a.txt", "b.md"]);
+
+    // jsdom では列の位置がすべて 0 なので, user.click だと境界を押したことになる.
+    fireEvent.click(header());
+    expect(statusText()).toContain("名前 ↓");
+    expect(leftNames()).toEqual(["FolderA", "b.md", "a.txt"]);
+
+    fireEvent.click(header());
+    expect(statusText()).toContain("名前 ↑");
+    expect(leftNames()).toEqual(["FolderA", "a.txt", "b.md"]);
   });
 
   it("正常系: S で, 基準を変えずにソートの順が逆になり, もう一度で戻ること", async () => {

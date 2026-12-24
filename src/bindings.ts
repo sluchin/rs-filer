@@ -635,6 +635,8 @@ export type ColumnWidths = ColumnWidths_Serialize | ColumnWidths_Deserialize;
 export type ColumnWidths_Deserialize = {
 	/**  ファイル名の列の幅 (px). */
 	col_name?: number | null,
+	/**  種類の列の幅 (px). */
+	col_kind?: number | null,
 	/**  サイズの列の幅 (px). */
 	col_size?: number | null,
 	/**  更新日時の列の幅 (px). */
@@ -647,6 +649,8 @@ export type ColumnWidths_Deserialize = {
 export type ColumnWidths_Serialize = {
 	/**  ファイル名の列の幅 (px). */
 	col_name?: number,
+	/**  種類の列の幅 (px). */
+	col_kind?: number,
 	/**  サイズの列の幅 (px). */
 	col_size?: number,
 	/**  更新日時の列の幅 (px). */

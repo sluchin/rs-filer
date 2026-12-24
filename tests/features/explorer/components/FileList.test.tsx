@@ -1,7 +1,8 @@
 import { fireEvent, render } from "@testing-library/react";
+import { kindLabel } from "../../../../src/utils/fileKind";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import FileList from "@/features/explorer/components/FileList";
-import type { FileEntry } from "@/features/explorer/types";
+import type { SortOption, FileEntry } from "@/features/explorer/types";
 import type { ColumnWidths } from "@/features/settings/types";
 
 const FILES: FileEntry[] = [
@@ -97,7 +98,7 @@ describe("FileList の列の位置", () => {
   });
 
   it("正常系: 列の幅の合計がペインより広くなるとき, ヘッダーと行を, その合計の幅以上にして横にスクロールさせること", () => {
-    // 400 + 85 + 135 + 92 (属性の既定の幅) = 712.
+    // 400 + 112 (種類の既定の幅) + 85 + 135 + 92 (属性の既定の幅) = 824.
     const { container } = renderList({
       col_name: 400,
       col_size: 85,
@@ -105,10 +106,10 @@ describe("FileList の列の位置", () => {
     });
 
     expect(container.querySelector(".file-header-row")).toHaveStyle({
-      minWidth: "712px",
+      minWidth: "824px",
     });
     for (const row of Array.from(container.querySelectorAll(".file-row"))) {
-      expect(row).toHaveStyle({ minWidth: "712px" });
+      expect(row).toHaveStyle({ minWidth: "824px" });
     }
   });
 
@@ -199,15 +200,16 @@ describe("FileList の列の位置", () => {
     expect(disconnect).toHaveBeenCalled();
   });
 
-  /** ヘッダーの列の位置 (右端と幅) を, 列ごとに差し替える. 名前 5→300, サイズ 72, 更新日時 136, 属性 52. */
+  /** ヘッダーの列の位置 (右端と幅) を, 列ごとに差し替える. 名前 5→300, 種類 112, サイズ 72, 更新日時 136, 属性 52. */
   function stubColumnRects(): void {
     // 文字幅の測定 (canvas) は, jsdom では使えない. 測れない (幅 0) ものとして扱う.
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     const rects: Record<string, { right: number; width: number }> = {
       "col-name": { right: 300, width: 295 },
-      "col-size": { right: 372, width: 72 },
-      "col-date": { right: 508, width: 136 },
-      "col-attr": { right: 560, width: 52 },
+      "col-kind": { right: 412, width: 112 },
+      "col-size": { right: 484, width: 72 },
+      "col-date": { right: 620, width: 136 },
+      "col-attr": { right: 672, width: 52 },
     };
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
       function (this: Element) {
@@ -241,7 +243,13 @@ describe("FileList の列の位置", () => {
   }
 
   /** stubColumnRects の見た目の幅. 保存していない列は, ドラッグを始めるときにこの幅で固定される. */
-  const VISIBLE = { col_name: 295, col_size: 72, col_date: 136, col_attr: 52 };
+  const VISIBLE = {
+    col_name: 295,
+    col_kind: 112,
+    col_size: 72,
+    col_date: 136,
+    col_attr: 52,
+  };
 
   it("正常系: 名前の右の境界を右へドラッグすると, 名前の列が同じだけ広がること. 保存していない列は, 今の見た目の幅で固定すること", () => {
     stubColumnRects();
@@ -268,7 +276,7 @@ describe("FileList の列の位置", () => {
     const changed = vi.fn();
     const { container } = renderList({ col_size: 85 }, true, changed);
 
-    dragHeader(container, 372, 380);
+    dragHeader(container, 484, 492);
 
     expect(changed).toHaveBeenCalledWith({ ...VISIBLE, col_size: 93 });
   });
@@ -278,7 +286,7 @@ describe("FileList の列の位置", () => {
     const changed = vi.fn();
     const { container } = renderList(undefined, true, changed);
 
-    dragHeader(container, 508, 498);
+    dragHeader(container, 620, 610);
 
     expect(changed).toHaveBeenCalledWith({ ...VISIBLE, col_date: 126 });
   });
@@ -288,7 +296,7 @@ describe("FileList の列の位置", () => {
     const changed = vi.fn();
     const { container } = renderList(undefined, true, changed);
 
-    dragHeader(container, 560, 960);
+    dragHeader(container, 672, 1072);
 
     expect(changed).toHaveBeenCalledWith({ ...VISIBLE, col_attr: 452 });
   });
@@ -300,10 +308,10 @@ describe("FileList の列の位置", () => {
     const header = container.querySelector(".file-header") as HTMLElement;
     const sizeColumn = header.querySelector(".col-size") as HTMLElement;
 
-    fireEvent.mouseDown(header, { clientX: 372 });
-    fireEvent.mouseMove(document, { clientX: 272 }); // 100 - 100 = 0 → 最小の 30
+    fireEvent.mouseDown(header, { clientX: 484 });
+    fireEvent.mouseMove(document, { clientX: 384 }); // 100 - 100 = 0 → 最小の 30
     expect(sizeColumn.style.width).toBe("30px");
-    fireEvent.mouseMove(document, { clientX: 362 }); // 100 - 10 = 90
+    fireEvent.mouseMove(document, { clientX: 474 }); // 100 - 10 = 90
     expect(sizeColumn.style.width).toBe("90px");
     expect(changed).not.toHaveBeenCalled();
     fireEvent.mouseUp(document);
@@ -329,7 +337,7 @@ describe("FileList の列の位置", () => {
     const changed = vi.fn();
     const { container } = renderList({ col_size: 40 }, true, changed);
 
-    dragHeader(container, 372, 100);
+    dragHeader(container, 484, 212);
     dragHeader(container, 300, 0);
 
     expect(changed).toHaveBeenNthCalledWith(1, { ...VISIBLE, col_size: 30 });
@@ -401,9 +409,9 @@ describe("FileList の列の位置", () => {
 
     // jsdom では文字幅が 0 なので, 内容に合う幅は最小値 (名前はアイコンの分を足した 51px, ほかは 30px).
     fireEvent.doubleClick(header, { clientX: 300 });
-    fireEvent.doubleClick(header, { clientX: 372 });
-    fireEvent.doubleClick(header, { clientX: 508 });
-    fireEvent.doubleClick(header, { clientX: 560 });
+    fireEvent.doubleClick(header, { clientX: 484 });
+    fireEvent.doubleClick(header, { clientX: 620 });
+    fireEvent.doubleClick(header, { clientX: 672 });
 
     expect(changed).toHaveBeenNthCalledWith(1, { col_size: 85, col_name: 51 });
     expect(changed).toHaveBeenNthCalledWith(2, { col_size: 30 });
@@ -440,9 +448,9 @@ describe("FileList の列の位置", () => {
     const { container } = renderList({}, false, changed, files);
     const header = container.querySelector(".file-header") as HTMLElement;
 
-    fireEvent.doubleClick(header, { clientX: 372 }); // サイズ
-    fireEvent.doubleClick(header, { clientX: 508 }); // 更新日時
-    fireEvent.doubleClick(header, { clientX: 560 }); // 属性
+    fireEvent.doubleClick(header, { clientX: 484 }); // サイズ
+    fireEvent.doubleClick(header, { clientX: 620 }); // 更新日時
+    fireEvent.doubleClick(header, { clientX: 672 }); // 属性
 
     // サイズ: "1234567" (7 文字) = 49 + 余白 9. (見出し "サイズ" = 21 より広い)
     expect(changed).toHaveBeenNthCalledWith(1, { col_size: 49 + 9 });
@@ -450,6 +458,25 @@ describe("FileList の列の位置", () => {
     expect(changed).toHaveBeenNthCalledWith(2, { col_date: 19 * 7 + 9 });
     // 属性: "-a-w-" (5 文字) = 35 + 余白 9.
     expect(changed).toHaveBeenNthCalledWith(3, { col_attr: 5 * 7 + 9 });
+  });
+
+  it("正常系: 種類の列の自動の幅合わせは, 種類の名前の幅で測ること", () => {
+    stubColumnRects();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      measureText: (text: string) => ({ width: text.length * 7 }),
+      font: "",
+    } as unknown as CanvasRenderingContext2D);
+    const files: FileEntry[] = [{ ...FILES[1], name: "a.txt" }];
+    const changed = vi.fn();
+    const { container } = renderList({}, false, changed, files);
+
+    fireEvent.doubleClick(
+      container.querySelector(".file-header") as HTMLElement,
+      { clientX: 412 },
+    );
+
+    // 種類 "テキスト" (4 文字 = 28) + 余白 9. (見出し "種類" = 14 より広い)
+    expect(changed).toHaveBeenCalledWith({ col_kind: 4 * 7 + 9 });
   });
 
   it("正常系: 見出しの方が広いときは, 見出しの幅に合わせること", () => {
@@ -463,9 +490,119 @@ describe("FileList の列の位置", () => {
     const { container } = renderList({}, false, changed, files);
     const header = container.querySelector(".file-header") as HTMLElement;
 
-    fireEvent.doubleClick(header, { clientX: 508 }); // 更新日時 (日時が無い)
+    fireEvent.doubleClick(header, { clientX: 620 }); // 更新日時 (日時が無い)
 
     // 見出し "更新日時" (4 文字 = 28) + 余白 9 = 37.
     expect(changed).toHaveBeenCalledWith({ col_date: 4 * 7 + 9 });
+  });
+});
+
+describe("FileList の列の見出し", () => {
+  /** 見出しを描いて, 並べ替えの通知先を返します. */
+  function renderHeader(sort?: SortOption) {
+    const sorted = vi.fn();
+    const view = render(
+      <FileList
+        files={FILES}
+        selectedIndex={0}
+        isActive={true}
+        marks={[]}
+        showDetails={true}
+        hasParent={false}
+        onParent={() => {}}
+        onParentClick={() => {}}
+        onItemClick={() => {}}
+        onItemOpen={() => {}}
+        onItemContextMenu={() => {}}
+        sort={sort}
+        onSortColumn={sorted}
+      />,
+    );
+    const cell = (name: string): HTMLElement =>
+      view.container.querySelector(`.file-header .${name}`) as HTMLElement;
+    return { ...view, sorted, cell };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("正常系: 名前・種類・サイズ・更新日時の見出しを押すと, その基準を知らせること. 属性は並べ替えないこと", () => {
+    const { sorted, cell } = renderHeader();
+
+    for (const name of ["col-name", "col-kind", "col-size", "col-date"]) {
+      fireEvent.click(cell(name));
+    }
+    fireEvent.click(cell("col-attr"));
+
+    expect(sorted.mock.calls).toEqual([["name"], ["kind"], ["size"], ["date"]]);
+  });
+
+  it("正常系: 並べ替えの基準の見出しに, 向きの印を付けること", () => {
+    const asc = renderHeader({ key: "size", desc: false });
+    expect(asc.cell("col-size").dataset.sort).toBe("asc");
+    expect(asc.cell("col-name").dataset.sort).toBeUndefined();
+    asc.unmount();
+
+    const desc = renderHeader({ key: "date", desc: true });
+    expect(desc.cell("col-date").dataset.sort).toBe("desc");
+  });
+
+  it("正常系: 行に種類を表示すること", () => {
+    const { container } = renderHeader();
+
+    const kinds = [...container.querySelectorAll(".file-row .col-kind")].map(
+      (e) => e.textContent,
+    );
+    expect(kinds).toEqual(FILES.map((f) => kindLabel(f.name, f.is_dir)));
+  });
+
+  it("境界: 列の境界を押したあとの click では, 並べ替えないこと", () => {
+    const { sorted, cell, container } = renderHeader();
+    // jsdom の列の右端はすべて 0 なので, x = 0 は境界の上になる.
+    const header = container.querySelector(".file-header") as HTMLElement;
+
+    fireEvent.mouseDown(header, { clientX: 0 });
+    fireEvent.mouseUp(document);
+    fireEvent.click(cell("col-name"));
+    expect(sorted).not.toHaveBeenCalled();
+
+    fireEvent.mouseDown(header, { clientX: 100 });
+    fireEvent.click(cell("col-name"));
+    expect(sorted).toHaveBeenCalledWith("name");
+  });
+
+  it("正常系: 自動の幅合わせは, 基準の列では向きの印の分も含めること", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      measureText: (text: string) => ({ width: text.length * 7 }),
+      font: "",
+    } as unknown as CanvasRenderingContext2D);
+    const changed = vi.fn();
+    const { container } = render(
+      <FileList
+        files={[]}
+        selectedIndex={-1}
+        isActive={true}
+        marks={[]}
+        showDetails={true}
+        hasParent={false}
+        onParent={() => {}}
+        onParentClick={() => {}}
+        onItemClick={() => {}}
+        onItemOpen={() => {}}
+        onItemContextMenu={() => {}}
+        columnWidths={{}}
+        onColumnWidthChange={changed}
+        sort={{ key: "name", desc: false }}
+      />,
+    );
+
+    fireEvent.doubleClick(
+      container.querySelector(".file-header") as HTMLElement,
+      { clientX: 0 },
+    );
+
+    // 見出し "ファイル名" (5 文字 = 35) + 印 14 + 余白 9.
+    expect(changed).toHaveBeenCalledWith({ col_name: 35 + 14 + 9 });
   });
 });

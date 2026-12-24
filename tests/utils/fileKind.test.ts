@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fileKind } from "@/utils/fileKind";
+import { t } from "@/i18n";
+import { fileKind, kindLabel } from "@/utils/fileKind";
 
 describe("fileKind", () => {
   it.each([
@@ -37,5 +38,14 @@ describe("fileKind", () => {
     expect(fileKind("noext", false)).toBe("file");
     expect(fileKind(".hidden", false)).toBe("file");
     expect(fileKind("trailing.", false)).toBe("file");
+  });
+});
+
+describe("kindLabel", () => {
+  it("正常系: ディレクトリ, 分かる拡張子, 分からないファイルの種類を返すこと", () => {
+    expect(kindLabel("docs", true)).toBe(t("Directory"));
+    expect(kindLabel("a.PNG", false)).toBe(t("Image"));
+    expect(kindLabel("main.rs", false)).toBe(t("Source code"));
+    expect(kindLabel("a.xyz", false)).toBe(t("File"));
   });
 });
