@@ -40,6 +40,9 @@ export default function Toolbar({
         <button
           key={command}
           type="button"
+          // 文字は出さず, 名前はツールチップと読み上げに使う
+          title={t(label)}
+          aria-label={t(label)}
           disabled={disabled}
           // 一覧のキー操作を続けられるように, フォーカスを移さない
           onMouseDown={(e) => e.preventDefault()}
@@ -48,7 +51,6 @@ export default function Toolbar({
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d={icon} />
           </svg>
-          {t(label)}
         </button>
       ))}
     </div>

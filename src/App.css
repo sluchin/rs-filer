@@ -325,6 +325,11 @@ body,
   cursor: pointer;
 }
 
+/* 幅を変えるときは, 見出しと行の指のカーソルより, 左右の矢印を優先する. */
+.file-list[data-resize] * {
+  cursor: inherit !important;
+}
+
 .file-header-row > span[data-sort="asc"]::after {
   content: " ▲";
   font-size: 0.7em;
@@ -651,16 +656,29 @@ body,
   gap: 4px;
 }
 
+/* 黄色のボタンに, アイコンだけを出す (テーマによらず同じ色にする). */
 .toolbar button {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  justify-content: center;
+  padding: 3px 7px;
+  background: #ffd43b;
+  border: 1px solid #b88a00;
+  border-radius: 4px;
+  color: #222;
+}
+
+.toolbar button:hover:not(:disabled) {
+  background: #ffe370;
+}
+
+.toolbar button:disabled {
+  opacity: 0.5;
 }
 
 .toolbar svg {
-  width: 1.1em;
-  height: 1.1em;
+  width: 1.3em;
+  height: 1.3em;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.4;

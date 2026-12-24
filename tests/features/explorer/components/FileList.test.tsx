@@ -348,7 +348,7 @@ describe("FileList の列の位置", () => {
     });
   });
 
-  it("正常系: マウスが境界線の上 (左右 6px 未満) にあるときだけ、ヘッダーのカーソルを col-resize にすること", () => {
+  it("正常系: マウスが境界線の上 (左右 6px 未満) にあるときだけ、ヘッダーのカーソルを ew-resize にすること", () => {
     stubColumnRects();
     const { container } = renderList(undefined, true);
     const header = container.querySelector(".file-header") as HTMLElement;
@@ -356,11 +356,11 @@ describe("FileList の列の位置", () => {
     fireEvent.mouseMove(header, { clientX: 100 });
     expect(header.style.cursor).toBe("auto");
     fireEvent.mouseMove(header, { clientX: 305 });
-    expect(header.style.cursor).toBe("col-resize");
+    expect(header.style.cursor).toBe("ew-resize");
     fireEvent.mouseMove(header, { clientX: 307 });
     expect(header.style.cursor).toBe("auto");
     fireEvent.mouseMove(header, { clientX: 295 });
-    expect(header.style.cursor).toBe("col-resize");
+    expect(header.style.cursor).toBe("ew-resize");
     fireEvent.mouseLeave(header);
     expect(header.style.cursor).toBe("auto");
   });

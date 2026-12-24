@@ -355,9 +355,11 @@ export default function FileList({
     ? { minWidth: `${totalWidth}px` }
     : undefined;
 
+  // 列の幅を変えている間と, 境界線の上にマウスがあるときは, 左右の矢印のカーソルにする.
+  const resizing = drag !== null || overBorder;
   // ファイルリスト全体のスタイル.
   const fileListStyle: React.CSSProperties = {
-    cursor: drag ? "col-resize" : "auto",
+    cursor: resizing ? "ew-resize" : "auto",
   };
 
   // ヘッダーの列の右の境界線を検出します (左右に 6 px ずつ). 境界線の左にある列を返します. 詳細を表示していない
@@ -520,7 +522,11 @@ export default function FileList({
   }
 
   return (
-    <div className="file-list" style={fileListStyle}>
+    <div
+      className="file-list"
+      style={fileListStyle}
+      data-resize={resizing || undefined}
+    >
       <div
         className="file-header"
         ref={headerRef}
@@ -530,7 +536,7 @@ export default function FileList({
         onMouseLeave={() => setOverBorder(false)}
         style={{
           userSelect: drag ? "none" : "auto",
-          cursor: drag || overBorder ? "col-resize" : "auto",
+          cursor: resizing ? "ew-resize" : "auto",
           paddingRight: scrollbarWidth,
         }}
       >
