@@ -1069,6 +1069,12 @@ describe("App (分岐の網羅)", () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findAllByDisplayValue("/");
+    // 起動の直後の保存が終わってから, 数え直す
+    await waitFor(() =>
+      expect(mockedInvoke.mock.calls.map(([cmd]) => cmd).join()).toContain(
+        "save_last_paths",
+      ),
+    );
     mockedInvoke.mockClear();
 
     await user.keyboard("^Ddx");
@@ -2156,7 +2162,15 @@ describe("App (表示・ソート・絞り込み)", () => {
     expect(statusText()).toContain("名前 ↓");
     expect(leftNames()).toEqual(["FolderA", "b.md", "a.txt"]);
 
-    // 名前の次は更新日時 (よく使うので拡張子やサイズより先)
+    // 列の並びと同じく, 名前の次は種類, サイズ, 更新日時. 拡張子は最後
+    await user.keyboard("s");
+    expect(statusText()).toContain("種類 ↑");
+    await user.keyboard("ss");
+    expect(statusText()).toContain("サイズ ↑");
+    await user.keyboard("s");
+    expect(statusText()).toContain("サイズ ↓");
+    expect(leftNames()).toEqual(["FolderA", "a.txt", "b.md"]);
+
     await user.keyboard("s");
     expect(statusText()).toContain("更新日時 ↑");
     await user.keyboard("s");
@@ -2164,14 +2178,7 @@ describe("App (表示・ソート・絞り込み)", () => {
     expect(leftNames()[1]).toBe("b.md");
 
     await user.keyboard("ss");
-    expect(statusText()).toContain("サイズ ↓");
-    expect(leftNames()).toEqual(["FolderA", "a.txt", "b.md"]);
-
-    await user.keyboard("ss");
     expect(statusText()).toContain("拡張子 ↓");
-
-    await user.keyboard("ss");
-    expect(statusText()).toContain("種類 ↓");
 
     await user.keyboard("s");
     expect(statusText()).toContain("名前 ↑");
@@ -2194,6 +2201,41 @@ describe("App (表示・ソート・絞り込み)", () => {
     expect(leftNames()).toEqual(["FolderA", "a.txt", "b.md"]);
   });
 
+  it("正常系: 保存した列の順序で並び, 見出しのドラッグで順序を保存し, s の順もそれに従うこと", async () => {
+    mockPhase4();
+    const user = await renderLoaded();
+    const header = (name: string): HTMLElement =>
+      document.querySelector(`.file-header .${name}`) as HTMLElement;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const left = this.className === "col-size" ? 400 : 0;
+        const width = this.className.startsWith("col-") ? 100 : 0;
+        return { left, right: left + width, width } as DOMRect;
+      },
+    );
+
+    fireEvent.mouseDown(header("col-size"), { button: 0, clientX: 450 });
+    fireEvent.mouseUp(document, { clientX: 50 });
+
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith("save_config", {
+        config: expect.objectContaining({
+          column_order: [
+            "col_size",
+            "col_name",
+            "col_kind",
+            "col_date",
+            "col_attr",
+          ],
+        }),
+      }),
+    );
+    // 並びの先頭がサイズになったので, 名前 ↓ の次は種類, 拡張子 ↓ の次はサイズ
+    await user.keyboard("ss");
+    expect(statusText()).toContain("種類 ↑");
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockRestore();
+  });
+
   it("正常系: S で, 基準を変えずにソートの順が逆になり, もう一度で戻ること", async () => {
     mockPhase4();
     const user = await renderLoaded();
@@ -2209,9 +2251,9 @@ describe("App (表示・ソート・絞り込み)", () => {
 
     // 別の基準でも, 基準は変わらない
     await user.keyboard("ss");
-    expect(statusText()).toContain("更新日時 ↑");
+    expect(statusText()).toContain("種類 ↑");
     await user.keyboard("S");
-    expect(statusText()).toContain("更新日時 ↓");
+    expect(statusText()).toContain("種類 ↓");
   });
 
   it("正常系: i で詳細の列が隠れ, もう一度で戻ること", async () => {

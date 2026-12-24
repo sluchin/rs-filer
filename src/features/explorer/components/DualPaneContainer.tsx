@@ -1,3 +1,4 @@
+import type { ColumnName } from "../view";
 import { useMemo, type ReactElement } from "react";
 import type { FileEntry, PaneId, PaneState, SortKey } from "../types";
 import type {
@@ -54,6 +55,10 @@ interface DualPaneContainerProps {
   dirColumnWidths?: Record<string, ColumnWidths>;
   /** 列幅が変更されたときのハンドラー (開いているディレクトリのパスと幅を渡す). */
   onColumnWidthChange: (path: string, widths: ColumnWidths) => void;
+  /** 列を左から並べる順序 (両方のペインで同じ). */
+  columnOrder?: ColumnName[];
+  /** 列の順序が変わったときのハンドラー. */
+  onColumnOrderChange?: (order: ColumnName[]) => void;
 }
 
 /** ペインごとに束ねたハンドラー (`Pane` へ渡す). */
@@ -144,6 +149,8 @@ export default function DualPaneContainer({
   paneColumnWidths,
   dirColumnWidths,
   onColumnWidthChange,
+  columnOrder,
+  onColumnOrderChange,
 }: DualPaneContainerProps): ReactElement {
   const [left, right] = useMemo(() => {
     const handlers = {
@@ -190,6 +197,8 @@ export default function DualPaneContainer({
         paneColumnWidths={paneColumnWidths}
         dirColumnWidths={dirColumnWidths}
         onColumnWidthChange={onColumnWidthChange}
+        columnOrder={columnOrder}
+        onColumnOrderChange={onColumnOrderChange}
       />
     );
 

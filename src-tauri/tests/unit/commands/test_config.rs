@@ -85,6 +85,7 @@ fn test_read_write_config_round_trip() {
                 ..ColumnWidths::default()
             },
         )]),
+        column_order: vec!["col_size".to_string(), "col_name".to_string()],
         last_paths: None,
         history_limit: 500,
         recent_files_limit: 50,

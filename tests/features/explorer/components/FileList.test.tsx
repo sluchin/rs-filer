@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import FileList from "@/features/explorer/components/FileList";
 import type { SortOption, FileEntry } from "@/features/explorer/types";
 import type { ColumnWidths } from "@/features/settings/types";
+import type { ColumnName } from "@/features/explorer/view";
 
 const FILES: FileEntry[] = [
   {
@@ -604,5 +605,165 @@ describe("FileList の列の見出し", () => {
 
     // 見出し "ファイル名" (5 文字 = 35) + 印 14 + 余白 9.
     expect(changed).toHaveBeenCalledWith({ col_name: 35 + 14 + 9 });
+  });
+});
+
+describe("FileList の列の順序", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // 列の左端と右端 (px)
+  const RECTS: Record<string, [number, number]> = {
+    "col-name": [0, 300],
+    "col-kind": [300, 412],
+    "col-size": [412, 484],
+    "col-date": [484, 620],
+    "col-attr": [620, 712],
+  };
+
+  const stubRects = (): void => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        const [left, right] = RECTS[this.className] ?? [0, 0];
+        return { left, right, width: right - left } as DOMRect;
+      },
+    );
+  };
+
+  const setup = (
+    order?: ColumnName[],
+    showDetails = true,
+  ): {
+    header: (name: string) => HTMLElement;
+    classes: (selector: string) => string[];
+    changed: ReturnType<typeof vi.fn>;
+    sorted: ReturnType<typeof vi.fn>;
+    list: HTMLElement;
+  } => {
+    stubRects();
+    const changed = vi.fn();
+    const sorted = vi.fn();
+    const { container } = render(
+      <FileList
+        files={FILES}
+        selectedIndex={0}
+        isActive={true}
+        marks={[]}
+        showDetails={showDetails}
+        hasParent={true}
+        onParent={() => {}}
+        onParentClick={() => {}}
+        onItemClick={() => {}}
+        onItemOpen={() => {}}
+        onItemContextMenu={() => {}}
+        columnOrder={order}
+        onColumnOrderChange={changed}
+        onSortColumn={sorted}
+      />,
+    );
+    return {
+      header: (name) =>
+        container.querySelector(`.file-header .${name}`) as HTMLElement,
+      classes: (selector) =>
+        Array.from(
+          (container.querySelector(selector) as HTMLElement).querySelectorAll(
+            "span[class^='col-']",
+          ),
+        ).map((span) => span.classList[0]),
+      changed,
+      sorted,
+      list: container.querySelector(".file-list") as HTMLElement,
+    };
+  };
+
+  it("正常系: 見出しと行が, 指定した順に並ぶこと (`..` の行は名前の列までを空ける)", () => {
+    const { classes } = setup([
+      "col_size",
+      "col_name",
+      "col_kind",
+      "col_date",
+      "col_attr",
+    ]);
+    const expected = [
+      "col-size",
+      "col-name",
+      "col-kind",
+      "col-date",
+      "col-attr",
+    ];
+
+    expect(classes(".file-header-row")).toEqual(expected);
+    expect(classes(".file-row:not([data-parent])")).toEqual(expected);
+    expect(classes(".file-row[data-parent]")).toEqual(["col-size", "col-name"]);
+  });
+
+  it("正常系: 見出しを右の列へドラッグすると, その位置へ移り, 並べ替えないこと", () => {
+    const { header, changed, sorted, list } = setup();
+
+    fireEvent.mouseDown(header("col-kind"), { button: 0, clientX: 350 });
+    fireEvent.mouseMove(document, { clientX: 550 });
+    expect(header("col-kind")).toHaveAttribute("data-dragging");
+    expect(header("col-date")).toHaveAttribute("data-drop", "after");
+    expect(list).toHaveAttribute("data-reorder");
+    fireEvent.mouseUp(document, { clientX: 550 });
+    fireEvent.click(header("col-kind"));
+
+    expect(changed).toHaveBeenCalledWith([
+      "col_name",
+      "col_size",
+      "col_date",
+      "col_kind",
+      "col_attr",
+    ]);
+    expect(sorted).not.toHaveBeenCalled();
+    expect(list).not.toHaveAttribute("data-reorder");
+  });
+
+  it("正常系: 左の列へドラッグすると, 左端に印が出て, その位置へ移ること", () => {
+    const { header, changed } = setup();
+
+    fireEvent.mouseDown(header("col-date"), { button: 0, clientX: 550 });
+    fireEvent.mouseMove(document, { clientX: 100 });
+    expect(header("col-name")).toHaveAttribute("data-drop", "before");
+    fireEvent.mouseUp(document, { clientX: 100 });
+
+    expect(changed).toHaveBeenCalledWith([
+      "col_date",
+      "col_name",
+      "col_kind",
+      "col_size",
+      "col_attr",
+    ]);
+  });
+
+  it("境界: 少ししか動かさないとき, 同じ列や見出しの外で離したときは, 順序を変えないこと", () => {
+    const { header, changed, sorted } = setup();
+
+    for (const [start, end] of [
+      [350, 352],
+      [310, 400],
+      [350, 900],
+    ]) {
+      fireEvent.mouseDown(header("col-kind"), { button: 0, clientX: start });
+      fireEvent.mouseUp(document, { clientX: end });
+    }
+    fireEvent.click(header("col-kind"));
+
+    expect(changed).not.toHaveBeenCalled();
+    expect(sorted).toHaveBeenCalledWith("kind");
+  });
+
+  it("境界: 左のボタンでないとき, 詳細を表示しないとき, 見出しの外では, ドラッグを始めないこと", () => {
+    const right = setup();
+    fireEvent.mouseDown(right.header("col-kind"), { button: 2, clientX: 350 });
+    fireEvent.mouseDown(right.header("col-kind"), { button: 0, clientX: 900 });
+    fireEvent.mouseUp(document, { clientX: 100 });
+    expect(right.changed).not.toHaveBeenCalled();
+
+    const narrow = setup(undefined, false);
+    fireEvent.mouseDown(narrow.header("col-name"), { button: 0, clientX: 100 });
+    fireEvent.mouseUp(document, { clientX: 550 });
+    expect(narrow.changed).not.toHaveBeenCalled();
   });
 });

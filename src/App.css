@@ -325,6 +325,24 @@ body,
   cursor: pointer;
 }
 
+/* 列の順序を変えるドラッグ中は, つかんでいるカーソルにして, 落とす位置に線を出す. */
+.file-list[data-reorder],
+.file-list[data-reorder] * {
+  cursor: grabbing !important;
+}
+
+.file-header-row > span[data-dragging] {
+  opacity: 0.5;
+}
+
+.file-header-row > span[data-drop="before"] {
+  box-shadow: inset 3px 0 0 var(--cursor-active);
+}
+
+.file-header-row > span[data-drop="after"] {
+  box-shadow: inset -3px 0 0 var(--cursor-active);
+}
+
 /* 幅を変えるときは, 見出しと行の指のカーソルより, 左右の矢印を優先する. */
 .file-list[data-resize] * {
   cursor: inherit !important;
@@ -656,20 +674,20 @@ body,
   gap: 4px;
 }
 
-/* 黄色のボタンに, アイコンだけを出す (テーマによらず同じ色にする). */
+/* 青いボタンに, 白いアイコンだけを出す (テーマによらず同じ色にする). */
 .toolbar button {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 3px 7px;
-  background: #ffd43b;
-  border: 1px solid #b88a00;
+  background: #1c7ed6;
+  border: 1px solid #1864ab;
   border-radius: 4px;
-  color: #222;
+  color: #fff;
 }
 
 .toolbar button:hover:not(:disabled) {
-  background: #ffe370;
+  background: #339af0;
 }
 
 .toolbar button:disabled {

@@ -5,7 +5,10 @@ import {
   compilePattern,
   deriveFiles,
   extensionOf,
+  DEFAULT_COLUMN_ORDER,
   nextSort,
+  normalizeColumnOrder,
+  sortCycle,
   reverseSort,
   SORT_CYCLE,
   sortByColumn,
@@ -175,11 +178,33 @@ describe("nextSort / sortLabel", () => {
     expect(nextSort(SORT_CYCLE[SORT_CYCLE.length - 1])).toEqual(SORT_CYCLE[0]);
   });
 
-  it("正常系: 名前 ↓ の次は, 更新日時 ↑ になること", () => {
+  it("正常系: 名前 ↓ の次は, 次の列の種類 ↑ になること", () => {
     expect(nextSort({ key: "name", desc: true })).toEqual({
-      key: "date",
+      key: "kind",
       desc: false,
     });
+  });
+
+  it("正常系: 列の順序を変えると, その順に切り替わること (拡張子は最後)", () => {
+    const order = normalizeColumnOrder(["col_date", "col_attr", "col_name"]);
+    expect(sortCycle(order).map((s) => s.key)).toEqual(
+      ["date", "name", "kind", "size", "ext"].flatMap((key) => [key, key]),
+    );
+    expect(nextSort({ key: "date", desc: true }, order)).toEqual({
+      key: "name",
+      desc: false,
+    });
+  });
+
+  it("正常系: 保存した列の順序は, 知らない名前と重複を捨て, 無い列を後ろに足すこと", () => {
+    expect(normalizeColumnOrder()).toEqual(DEFAULT_COLUMN_ORDER);
+    expect(normalizeColumnOrder(["col_size", "x", "col_size"])).toEqual([
+      "col_size",
+      "col_name",
+      "col_kind",
+      "col_date",
+      "col_attr",
+    ]);
   });
 
   it("正常系: reverseSort は, 基準を変えずに向きだけを逆にすること", () => {

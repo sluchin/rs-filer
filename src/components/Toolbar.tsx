@@ -2,8 +2,12 @@ import type { ReactElement } from "react";
 import type { Command } from "../features/keybindings/types";
 import { t } from "../i18n";
 
-/** ツールバーのボタン (コマンド, 名前, 16x16 のアイコンの線). */
-const BUTTONS: { command: Command; label: string; icon: string }[] = [
+/** コピー, 切り取り, 貼り付け (コマンド, 名前, 16x16 のアイコンの線). ツールバーとメニューに出す. */
+export const CLIPBOARD_COMMANDS: {
+  command: Command;
+  label: string;
+  icon: string;
+}[] = [
   {
     command: "copyToClipboard",
     label: "Copy",
@@ -36,7 +40,7 @@ export default function Toolbar({
 }): ReactElement {
   return (
     <div className="toolbar" role="toolbar" aria-label={t("Toolbar")}>
-      {BUTTONS.map(({ command, label, icon }) => (
+      {CLIPBOARD_COMMANDS.map(({ command, label, icon }) => (
         <button
           key={command}
           type="button"

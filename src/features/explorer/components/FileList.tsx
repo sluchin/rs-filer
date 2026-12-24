@@ -15,6 +15,11 @@ import {
   formatSize,
 } from "../../../utils/formatters";
 import { useVirtualRows } from "../hooks/useVirtualRows";
+import {
+  COLUMN_SORT_KEY,
+  DEFAULT_COLUMN_ORDER,
+  type ColumnName,
+} from "../view";
 import FileIcon from "./FileIcon";
 import FileItem from "./FileItem";
 import { t } from "../../../i18n";
@@ -39,32 +44,24 @@ const DEFAULT_COLUMN_WIDTH = {
 /** 並べ替えの向きの印 (CSS の `[data-sort]::after`) の幅 (px). 内容に合わせた幅に足す. */
 const SORT_MARK_WIDTH = 14;
 
-/** 見出しを押して並べ替えられる列と, その基準. */
-const COLUMN_SORT_KEY: Partial<Record<ColumnName, SortKey>> = {
-  col_name: "name",
-  col_kind: "kind",
-  col_size: "size",
-  col_date: "date",
-};
-
 /** ヘッダーの境界線をつかめる範囲 (境界線から左右にこの px 未満). */
 const BORDER_GRAB_RANGE = 6;
 
 /** 文字の左右の余白 (4 + 4) と, ヘッダーの右の区切り線 (1) の幅 (px). 内容に合わせた幅に足す. */
 const CELL_PADDING = 9;
 
-/** 一覧の列の名前. 左から, 名前・種類・サイズ・更新日時・属性. */
-type ColumnName =
-  "col_name" | "col_kind" | "col_size" | "col_date" | "col_attr";
+/** 見出しをこの px 以上横へ動かしたら, クリックではなく, 列の順序を変えるドラッグにする. */
+const REORDER_THRESHOLD = 5;
 
-/** 列を, 左から並べた順序. */
-const COLUMN_ORDER: ColumnName[] = [
-  "col_name",
-  "col_kind",
-  "col_size",
-  "col_date",
-  "col_attr",
-];
+/** 列の順序を変えるドラッグの状態. */
+interface ColumnMove {
+  /** ドラッグしている列. */
+  column: ColumnName;
+  /** ドラッグを始めたときのマウスの x 座標. */
+  startX: number;
+  /** 落とす先の列. まだ動かしていないときと, 元の列の上では null. */
+  target: ColumnName | null;
+}
 
 /**
  * 列ごとの, 内容に合わせた幅を求めるための文字列. 画面に表示するものと同じ文字列にする (そうしないと,
@@ -159,6 +156,10 @@ interface FileListProps {
   columnWidths?: ColumnWidths;
   /** 列幅が変更されたときのハンドラー. */
   onColumnWidthChange?: (widths: ColumnWidths) => void;
+  /** 列を左から並べる順序. */
+  columnOrder?: ColumnName[];
+  /** 見出しのドラッグで, 列の順序が変わったときのハンドラー. */
+  onColumnOrderChange?: (order: ColumnName[]) => void;
   /** 今のソートの設定 (基準の列の見出しに向きの印を付ける). */
   sort?: SortOption;
   /** 列の見出しを押したときのハンドラー. */
@@ -176,20 +177,20 @@ function ParentRow({
   measureRef,
   onClick,
   onDoubleClick,
-  colNameStyle,
+  columns,
+  styles,
   rowStyle,
 }: {
   cursor: "active" | "inactive" | "none";
   measureRef: (element: HTMLElement | null) => void;
   onClick: () => void;
   onDoubleClick: () => void;
-  colNameStyle?: React.CSSProperties;
-  colKindStyle?: React.CSSProperties;
-  colSizeStyle?: React.CSSProperties;
-  colDateStyle?: React.CSSProperties;
-  colAttrStyle?: React.CSSProperties;
+  columns: ColumnName[];
+  styles: Record<ColumnName, React.CSSProperties | undefined>;
   rowStyle?: React.CSSProperties;
 }): ReactElement {
+  // 名前の列より左の列は, 空のまま場所を取る
+  const before = columns.slice(0, columns.indexOf("col_name"));
   return (
     <li
       ref={measureRef}
@@ -201,8 +202,15 @@ function ParentRow({
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     >
+      {before.map((column) => (
+        <span
+          key={column}
+          className={column.replace("_", "-")}
+          style={styles[column]}
+        />
+      ))}
       <FileIcon kind="parent" />
-      <span className="col-name" style={colNameStyle}>
+      <span className="col-name" style={styles.col_name}>
         ..
       </span>
     </li>
@@ -235,7 +243,12 @@ export default function FileList({
   onColumnWidthChange,
   sort,
   onSortColumn,
+  columnOrder = DEFAULT_COLUMN_ORDER,
+  onColumnOrderChange,
 }: FileListProps): ReactElement {
+  const [move, setMove] = useState<ColumnMove | null>(null);
+  // 詳細を表示しないときは, 名前の列だけ
+  const columns: ColumnName[] = showDetails ? columnOrder : ["col_name"];
   const [drag, setDrag] = useState<ColumnDrag | null>(null);
   // ドラッグ中の列幅. 離すまでは表示だけを変え, 離したときに 1 回だけ `onColumnWidthChange` で知らせる
   // (動かすたびに設定ファイルへ保存しないように).
@@ -364,22 +377,40 @@ export default function FileList({
 
   // ヘッダーの列の右の境界線を検出します (左右に 6 px ずつ). 境界線の左にある列を返します. 詳細を表示していない
   // (名前の列だけの) ときは, 幅を変えられない.
-  const detectColumn = useCallback((x: number): ColumnName | null => {
-    // マウスの操作のときだけ呼ぶので, ヘッダーは必ずある
-    const header = headerRef.current as HTMLDivElement;
-    const spans = header.querySelectorAll(
-      ".col-name, .col-kind, .col-size, .col-date, .col-attr",
-    );
-    if (spans.length < 2) return null;
+  const detectColumn = useCallback(
+    (x: number): ColumnName | null => {
+      // マウスの操作のときだけ呼ぶので, ヘッダーは必ずある
+      const header = headerRef.current as HTMLDivElement;
+      const spans = header.querySelectorAll(
+        ".col-name, .col-kind, .col-size, .col-date, .col-attr",
+      );
+      if (spans.length < 2) return null;
 
-    for (let i = 0; i < spans.length; i++) {
-      const colEnd = spans[i].getBoundingClientRect().right;
-      if (Math.abs(x - colEnd) < BORDER_GRAB_RANGE) {
-        return COLUMN_ORDER[i];
+      for (let i = 0; i < spans.length; i++) {
+        const colEnd = spans[i].getBoundingClientRect().right;
+        if (Math.abs(x - colEnd) < BORDER_GRAB_RANGE) {
+          return columnOrder[i];
+        }
       }
-    }
-    return null;
-  }, []);
+      return null;
+    },
+    [columnOrder],
+  );
+
+  // x 座標にある見出しの列を返します.
+  const columnAt = useCallback(
+    (x: number): ColumnName | null => {
+      const header = headerRef.current as HTMLDivElement;
+      const found = columnOrder.find((column) => {
+        const rect = header
+          .querySelector(`.${column.replace("_", "-")}`)
+          ?.getBoundingClientRect();
+        return rect !== undefined && x >= rect.left && x < rect.right;
+      });
+      return found ?? null;
+    },
+    [columnOrder],
+  );
 
   // ヘッダーの列 (`.col-size` など) の, 今の幅を測ります..
   const measureColumn = useCallback((column: ColumnName): number => {
@@ -397,6 +428,12 @@ export default function FileList({
       const column = detectColumn(e.clientX);
       pressedBorder.current = column !== null;
       if (!column) {
+        // 境界線でなければ, 列の順序を変えるドラッグの始まりかもしれない (左のボタンだけ)
+        const pressed = showDetails && e.button === 0 && columnAt(e.clientX);
+        if (pressed) {
+          setMove({ column: pressed, startX: e.clientX, target: null });
+          e.preventDefault();
+        }
         return;
       }
       const widths: Required<ColumnWidths> = {
@@ -409,7 +446,7 @@ export default function FileList({
       setDrag({ column, startX: e.clientX, widths });
       e.preventDefault();
     },
-    [detectColumn, measureColumn, columnWidths],
+    [detectColumn, measureColumn, columnWidths, columnAt, showDetails],
   );
 
   // ドラッグ中. 境界線の「左側」の列の幅を, 境界線がカーソルについて動くように変える. 右の列は, その分
@@ -441,6 +478,35 @@ export default function FileList({
     };
   }, [drag, onColumnWidthChange]);
 
+  // 列の順序を変えるドラッグ中. 離した位置の列の場所へ, ドラッグした列を移す.
+  useEffect(() => {
+    if (!move) return;
+    const targetAt = (x: number): ColumnName | null => {
+      if (Math.abs(x - move.startX) < REORDER_THRESHOLD) return null;
+      const target = columnAt(x);
+      return target === move.column ? null : target;
+    };
+    const handleMouseMove = (e: MouseEvent) =>
+      setMove({ ...move, target: targetAt(e.clientX) });
+    const handleMouseUp = (e: MouseEvent) => {
+      const target = targetAt(e.clientX);
+      if (target !== null) {
+        const order = columnOrder.filter((column) => column !== move.column);
+        order.splice(columnOrder.indexOf(target), 0, move.column);
+        // 続けて出る click で並べ替えない
+        pressedBorder.current = true;
+        onColumnOrderChange?.(order);
+      }
+      setMove(null);
+    };
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [move, columnAt, columnOrder, onColumnOrderChange]);
+
   // ダブルクリックで列幅を内容に合わせる. 境界線の「左側」の列を, 内容に合う幅にする (ドラッグと同じ列).
   const handleHeaderDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -457,10 +523,26 @@ export default function FileList({
     [detectColumn, getAutoFitWidth, columnWidths, onColumnWidthChange],
   );
 
-  // 見出し 1 つ分の属性. 並べ替えの基準なら向きの印を付け, 押すと並べ替える.
+  // 見出し 1 つ分の属性. 並べ替えの基準なら向きの印を付け, 押すと並べ替える. 順序を変えるドラッグ中は,
+  // ドラッグしている列と, 落とす位置 (右へ移すときは右端, 左へ移すときは左端) に印を付ける.
   const headerCell = (column: ColumnName) => {
-    const key = COLUMN_SORT_KEY[column] as SortKey;
+    const moving = move?.target ? move : null;
+    const drop =
+      moving?.target === column
+        ? columnOrder.indexOf(moving.column) < columnOrder.indexOf(column)
+          ? "after"
+          : "before"
+        : undefined;
+    const key = COLUMN_SORT_KEY[column];
+    const dragged = {
+      "data-dragging": moving?.column === column || undefined,
+      "data-drop": drop,
+    };
+    if (key === undefined) {
+      return dragged;
+    }
     return {
+      ...dragged,
       "data-sortable": true,
       "data-sort": sort?.key === key ? (sort.desc ? "desc" : "asc") : undefined,
       onClick: () => {
@@ -470,6 +552,15 @@ export default function FileList({
       },
     };
   };
+
+  const headerStyles = {
+    col_name: headerNameStyle,
+    col_kind: colKindStyle,
+    col_size: colSizeStyle,
+    col_date: colDateStyle,
+    col_attr: colAttrStyle,
+  };
+  const rowStyles = { ...headerStyles, col_name: colNameStyle };
 
   const rows: ReactElement[] = [];
   for (let row = start; row < end; row++) {
@@ -485,11 +576,8 @@ export default function FileList({
           measureRef={rowMeasureRef}
           onClick={onParentClick}
           onDoubleClick={onParent}
-          colNameStyle={colNameStyle}
-          colKindStyle={colKindStyle}
-          colSizeStyle={colSizeStyle}
-          colDateStyle={colDateStyle}
-          colAttrStyle={colAttrStyle}
+          columns={columns}
+          styles={rowStyles}
           rowStyle={rowStyle}
         />,
       );
@@ -507,6 +595,7 @@ export default function FileList({
         marked={marks.includes(file.path)}
         flagged={flags.includes(file.path)}
         showDetails={showDetails}
+        columnOrder={columns}
         measureRef={rowMeasureRef}
         onClick={() => onItemClick(idx, file)}
         onDoubleClick={() => onItemOpen(idx, file)}
@@ -526,6 +615,7 @@ export default function FileList({
       className="file-list"
       style={fileListStyle}
       data-resize={resizing || undefined}
+      data-reorder={move?.target ? true : undefined}
     >
       <div
         className="file-header"
@@ -547,41 +637,16 @@ export default function FileList({
             transform: scrollLeft ? `translateX(${-scrollLeft}px)` : undefined,
           }}
         >
-          <span
-            className="col-name"
-            style={headerNameStyle}
-            {...headerCell("col_name")}
-          >
-            {t("File name")}
-          </span>
-          {showDetails && (
-            <>
-              <span
-                className="col-kind"
-                style={colKindStyle}
-                {...headerCell("col_kind")}
-              >
-                {t("Type")}
-              </span>
-              <span
-                className="col-size"
-                style={colSizeStyle}
-                {...headerCell("col_size")}
-              >
-                {t("Size")}
-              </span>
-              <span
-                className="col-date"
-                style={colDateStyle}
-                {...headerCell("col_date")}
-              >
-                {t("Modified")}
-              </span>
-              <span className="col-attr" style={colAttrStyle}>
-                {t("Attributes")}
-              </span>
-            </>
-          )}
+          {columns.map((column) => (
+            <span
+              key={column}
+              className={column.replace("_", "-")}
+              style={headerStyles[column]}
+              {...headerCell(column)}
+            >
+              {t(COLUMN_TEXT[column].title)}
+            </span>
+          ))}
         </div>
       </div>
       <ul

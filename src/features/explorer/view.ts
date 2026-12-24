@@ -14,19 +14,57 @@ export interface ViewOptions {
   filter: string | null;
 }
 
-/** `s` キーで順に切り替えるソートの設定 (よく使う名前と更新日時を先に並べる). */
-export const SORT_CYCLE: SortOption[] = [
-  { key: "name", desc: false },
-  { key: "name", desc: true },
-  { key: "date", desc: false },
-  { key: "date", desc: true },
-  { key: "size", desc: false },
-  { key: "size", desc: true },
-  { key: "ext", desc: false },
-  { key: "ext", desc: true },
-  { key: "kind", desc: false },
-  { key: "kind", desc: true },
+/** 一覧の列の名前 (名前・種類・サイズ・更新日時・属性). */
+export type ColumnName =
+  "col_name" | "col_kind" | "col_size" | "col_date" | "col_attr";
+
+/** 列を左から並べる, 既定の順序. */
+export const DEFAULT_COLUMN_ORDER: ColumnName[] = [
+  "col_name",
+  "col_kind",
+  "col_size",
+  "col_date",
+  "col_attr",
 ];
+
+/** 並べ替えられる列と, その基準. */
+export const COLUMN_SORT_KEY: Partial<Record<ColumnName, SortKey>> = {
+  col_name: "name",
+  col_kind: "kind",
+  col_size: "size",
+  col_date: "date",
+};
+
+/**
+ * 保存した列の順序を, 全ての列が 1 回ずつ並ぶ順序にします. 知らない名前と重複は捨て, 無い列は後ろに足します.
+ *
+ * @param saved - 保存した順序.
+ * @returns 使う順序.
+ */
+export function normalizeColumnOrder(saved: string[] = []): ColumnName[] {
+  const known = saved.filter((name): name is ColumnName =>
+    (DEFAULT_COLUMN_ORDER as string[]).includes(name),
+  );
+  return [...new Set([...known, ...DEFAULT_COLUMN_ORDER])];
+}
+
+/**
+ * `s` キーで順に切り替えるソートの設定. 列の並びの順 (左から) に, 昇順と降順を並べます.
+ * 列の無い拡張子は, 最後です.
+ *
+ * @param order - 列の順序.
+ * @returns ソートの設定の並び.
+ */
+export function sortCycle(order: ColumnName[]): SortOption[] {
+  const keys = order.flatMap((column) => COLUMN_SORT_KEY[column] ?? []);
+  return [...keys, "ext" as const].flatMap((key) => [
+    { key, desc: false },
+    { key, desc: true },
+  ]);
+}
+
+/** 既定の列の順序のときの, `s` キーで切り替える並び. */
+export const SORT_CYCLE: SortOption[] = sortCycle(DEFAULT_COLUMN_ORDER);
 
 /** ソートの基準の表示名. */
 const SORT_LABELS: Record<SortKey, string> = {
@@ -51,13 +89,18 @@ export function sortLabel(sort: SortOption): string {
  * 次のソートの設定を返します. 最後の次は最初に戻ります.
  *
  * @param current - 現在のソートの設定.
+ * @param order - 列の順序.
  * @returns 次のソートの設定.
  */
-export function nextSort(current: SortOption): SortOption {
-  const index = SORT_CYCLE.findIndex(
+export function nextSort(
+  current: SortOption,
+  order: ColumnName[] = DEFAULT_COLUMN_ORDER,
+): SortOption {
+  const cycle = sortCycle(order);
+  const index = cycle.findIndex(
     (s) => s.key === current.key && s.desc === current.desc,
   );
-  return SORT_CYCLE[(index + 1) % SORT_CYCLE.length];
+  return cycle[(index + 1) % cycle.length];
 }
 
 /**

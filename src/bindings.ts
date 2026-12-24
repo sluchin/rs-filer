@@ -557,6 +557,8 @@ export type AppConfig_Deserialize = {
 	pane_column_widths?: PaneColumnWidths_Deserialize,
 	/**  ディレクトリごとの列幅 (キーはディレクトリのパス). あれば, ペイン毎の列幅より優先する. */
 	dir_column_widths?: { [key in string]: ColumnWidths_Deserialize },
+	/**  一覧の列を左から並べた順序 (`col_name` などの列の名前). 空は既定の順序. */
+	column_order?: string[],
 	/**
 	 *  前回終了時の, 左右のペインのディレクトリ. 保存されていない場合は `None`.
 	 *  `save_last_paths` が書き込む. `save_config` では上書きしない.
@@ -600,6 +602,8 @@ export type AppConfig_Serialize = {
 	pane_column_widths: PaneColumnWidths_Serialize,
 	/**  ディレクトリごとの列幅 (キーはディレクトリのパス). あれば, ペイン毎の列幅より優先する. */
 	dir_column_widths?: { [key in string]: ColumnWidths_Serialize },
+	/**  一覧の列を左から並べた順序 (`col_name` などの列の名前). 空は既定の順序. */
+	column_order?: string[],
 	/**
 	 *  前回終了時の, 左右のペインのディレクトリ. 保存されていない場合は `None`.
 	 *  `save_last_paths` が書き込む. `save_config` では上書きしない.

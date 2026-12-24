@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { DEFAULT_COLUMN_ORDER, type ColumnName } from "../view";
 import type { CSSProperties, ReactElement } from "react";
 import {
   formatAttributes,
@@ -22,6 +24,8 @@ interface FileItemProps {
   flagged?: boolean;
   /** 詳細 (種類・サイズ・更新日時・属性) を表示するかどうか. */
   showDetails: boolean;
+  /** 列を左から並べる順序. */
+  columnOrder?: ColumnName[];
   /** 行の高さを測るための ref コールバック (仮想スクロール用). */
   measureRef: (element: HTMLElement | null) => void;
   /** クリック時のハンドラー. */
@@ -58,6 +62,7 @@ export default function FileItem({
   marked,
   flagged = false,
   showDetails,
+  columnOrder = DEFAULT_COLUMN_ORDER,
   measureRef,
   onClick,
   onDoubleClick,
@@ -69,6 +74,19 @@ export default function FileItem({
   colAttrStyle,
   rowStyle,
 }: FileItemProps): ReactElement {
+  // 名前のほかの列の, 表示する文字列とスタイル
+  const details = {
+    col_kind: {
+      style: colKindStyle,
+      text: (f: FileEntry) => kindLabel(f.name, f.is_dir),
+    },
+    col_size: { style: colSizeStyle, text: formatSize },
+    col_date: {
+      style: colDateStyle,
+      text: (f: FileEntry) => formatDate(f.modified),
+    },
+    col_attr: { style: colAttrStyle, text: formatAttributes },
+  };
   return (
     <li
       ref={measureRef}
@@ -87,29 +105,27 @@ export default function FileItem({
         onContextMenu(e.clientX, e.clientY);
       }}
     >
-      <FileIcon kind={fileKind(file.name, file.is_dir)} />
-      <span
-        className="col-name file-name"
-        style={colNameStyle}
-        title={file.name}
-      >
-        {file.name}
-      </span>
-      {showDetails && (
-        <>
-          <span className="col-kind" style={colKindStyle}>
-            {kindLabel(file.name, file.is_dir)}
+      {(showDetails ? columnOrder : (["col_name"] as const)).map((column) =>
+        column === "col_name" ? (
+          <Fragment key={column}>
+            <FileIcon kind={fileKind(file.name, file.is_dir)} />
+            <span
+              className="col-name file-name"
+              style={colNameStyle}
+              title={file.name}
+            >
+              {file.name}
+            </span>
+          </Fragment>
+        ) : (
+          <span
+            key={column}
+            className={column.replace("_", "-")}
+            style={details[column].style}
+          >
+            {details[column].text(file)}
           </span>
-          <span className="col-size" style={colSizeStyle}>
-            {formatSize(file)}
-          </span>
-          <span className="col-date" style={colDateStyle}>
-            {formatDate(file.modified)}
-          </span>
-          <span className="col-attr" style={colAttrStyle}>
-            {formatAttributes(file)}
-          </span>
-        </>
+        ),
       )}
     </li>
   );

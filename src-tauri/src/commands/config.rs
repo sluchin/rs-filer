@@ -180,6 +180,9 @@ pub struct AppConfig {
     /// ディレクトリごとの列幅 (キーはディレクトリのパス). あれば, ペイン毎の列幅より優先する.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub dir_column_widths: HashMap<String, ColumnWidths>,
+    /// 一覧の列を左から並べた順序 (`col_name` などの列の名前). 空は既定の順序.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub column_order: Vec<String>,
     /// 前回終了時の, 左右のペインのディレクトリ. 保存されていない場合は `None`.
     /// `save_last_paths` が書き込む. `save_config` では上書きしない.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -211,6 +214,7 @@ impl Default for AppConfig {
             terminal: None,
             pane_column_widths: PaneColumnWidths::default(),
             dir_column_widths: HashMap::new(),
+            column_order: Vec::new(),
             last_paths: None,
             history_limit: super::history::DEFAULT_HISTORY_LIMIT,
             recent_files_limit: super::recent::DEFAULT_RECENT_FILES_LIMIT,

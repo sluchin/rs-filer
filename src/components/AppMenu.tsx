@@ -1,5 +1,7 @@
 import { useRef, useState, type ReactElement } from "react";
 import ContextMenu from "./ContextMenu";
+import { CLIPBOARD_COMMANDS } from "./Toolbar";
+import type { Command } from "../features/keybindings/types";
 import { APP_NAME } from "./AboutDialog";
 import { t } from "../i18n";
 
@@ -13,12 +15,14 @@ interface AppMenuProps {
   onNewWindow: () => void;
   /** 「〜について」を選んだときのハンドラー. */
   onAbout: () => void;
+  /** コピー, 切り取り, 貼り付けを実行する. 無いとき (キー操作を受け付けない間) は, 項目を出さない. */
+  onCommand?: (command: Command) => void;
 }
 
 /**
  * タブ列の右端に置く, 「≡」のボタンと, アプリのメニュー.
  *
- * メニューには, 新しいタブ, 新しいウィンドウ, 「〜について」を出す.
+ * メニューには, コピー, 切り取り, 貼り付け, 新しいタブ, 新しいウィンドウ, 「〜について」を出す.
  * ボタンの下に開く (画面の右端からはみ出さないよう, メニューが位置を直す).
  * 開いているときに, もう一度ボタンを押すと閉じる.
  *
@@ -29,6 +33,7 @@ export default function AppMenu({
   onNewTab,
   onNewWindow,
   onAbout,
+  onCommand,
 }: AppMenuProps): ReactElement {
   const buttonRef = useRef<HTMLButtonElement>(null);
   // メニューを開いている位置 (ボタンの左下). null なら閉じている.
@@ -64,6 +69,12 @@ export default function AppMenu({
           y={anchor.y}
           ignoreRef={buttonRef}
           items={[
+            ...(onCommand
+              ? CLIPBOARD_COMMANDS.map(({ command, label }) => ({
+                  label: t(label),
+                  onSelect: () => onCommand(command),
+                }))
+              : []),
             { label: t("New tab"), onSelect: onNewTab },
             { label: t("New window"), onSelect: onNewWindow },
             { label: t("About {name}", { name: APP_NAME }), onSelect: onAbout },

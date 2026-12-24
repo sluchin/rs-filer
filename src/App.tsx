@@ -11,6 +11,7 @@ import HistoryPane from "./features/explorer/components/HistoryPane";
 import { useBookmarks } from "./features/bookmarks/hooks/useBookmarks";
 import { useFavorites } from "./features/favorites/hooks/useFavorites";
 import AboutDialog from "./components/AboutDialog";
+import { normalizeColumnOrder } from "./features/explorer/view";
 import AppMenu from "./components/AppMenu";
 import OperationLogDialog from "./components/OperationLogDialog";
 import KeyHintBar from "./components/KeyHintBar";
@@ -310,6 +311,12 @@ export default function App(): ReactElement {
   const switchPane = useCallback(
     (): void => setActivePane((p) => (p === "left" ? "right" : "left")),
     [],
+  );
+
+  // 列の順序 (同じ配列を渡し続けて, ペインを描き直さない)
+  const columnOrder = useMemo(
+    () => normalizeColumnOrder(settings.config.column_order),
+    [settings.config.column_order],
   );
 
   /** キー入力から解決されたコマンドを実行する. */
@@ -720,6 +727,7 @@ export default function App(): ReactElement {
         onNew={() => tabs.newTab(true)}
         trailing={
           <AppMenu
+            onCommand={keysEnabled ? runCommand : undefined}
             onNewTab={() => tabs.newTab(true)}
             onNewWindow={() =>
               newWindow().catch((e) => log.error("new window failed", e))
@@ -750,6 +758,10 @@ export default function App(): ReactElement {
           paneColumnWidths={settings.config.pane_column_widths}
           dirColumnWidths={settings.config.dir_column_widths}
           onColumnWidthChange={settings.updateDirColumnWidth}
+          columnOrder={columnOrder}
+          onColumnOrderChange={(order) =>
+            settings.update({ column_order: order })
+          }
         />
       </div>
       {/* コマンド入力・作成・名前変更・削除確認・ドライブ選択は,

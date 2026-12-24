@@ -6,6 +6,7 @@ import type {
 } from "../../../features/settings/types";
 import { getParentPath } from "../../../utils/path";
 import QuickFilterBar from "../../search/components/QuickFilterBar";
+import type { ColumnName } from "../view";
 import FileList from "./FileList";
 import PathBar from "./PathBar";
 import { t } from "../../../i18n";
@@ -55,6 +56,10 @@ export interface PaneProps {
   dirColumnWidths?: Record<string, ColumnWidths>;
   /** 列幅が変更されたときのハンドラー (開いているディレクトリのパスと幅を渡す). */
   onColumnWidthChange: (path: string, widths: ColumnWidths) => void;
+  /** 列を左から並べる順序. */
+  columnOrder?: ColumnName[];
+  /** 列の順序が変わったときのハンドラー. */
+  onColumnOrderChange?: (order: ColumnName[]) => void;
 }
 
 /**
@@ -82,6 +87,8 @@ function Pane({
   paneColumnWidths,
   dirColumnWidths,
   onColumnWidthChange,
+  columnOrder,
+  onColumnOrderChange,
 }: PaneProps): ReactElement {
   const columnWidths =
     dirColumnWidths?.[state.currentPath] ?? paneColumnWidths[paneId];
@@ -143,6 +150,8 @@ function Pane({
         onItemOpen={onItemOpen}
         onItemContextMenu={onItemContextMenu}
         columnWidths={columnWidths}
+        columnOrder={columnOrder}
+        onColumnOrderChange={onColumnOrderChange}
         sort={state.sort}
         onSortColumn={onSortColumn}
         onColumnWidthChange={(widths) =>

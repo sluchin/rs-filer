@@ -75,4 +75,28 @@ describe("AppMenu", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
+
+  it("正常系: onCommand があれば, コピー, 切り取り, 貼り付けを先頭に出して実行すること", async () => {
+    const user = userEvent.setup();
+    const onCommand = vi.fn();
+    render(
+      <AppMenu
+        onNewTab={vi.fn()}
+        onNewWindow={vi.fn()}
+        onAbout={vi.fn()}
+        onCommand={onCommand}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "メニュー" });
+    await user.click(button);
+    expect(
+      screen
+        .getAllByRole("menuitem")
+        .slice(0, 3)
+        .map((item) => item.textContent),
+    ).toEqual(["コピー", "切り取り", "貼り付け"]);
+
+    await user.click(screen.getByRole("menuitem", { name: "切り取り" }));
+    expect(onCommand).toHaveBeenCalledWith("cutToClipboard");
+  });
 });
