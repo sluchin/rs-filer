@@ -256,6 +256,9 @@ export function useCommandDispatcher(
       case "copyToClipboard":
         transfer.copyToClipboard();
         break;
+      case "cutToClipboard":
+        transfer.cutToClipboard();
+        break;
       case "pasteFromClipboard":
         transfer.pasteFromClipboard();
         break;

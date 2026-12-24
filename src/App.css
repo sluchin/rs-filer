@@ -645,6 +645,32 @@ body,
   color: var(--error);
 }
 
+/* ツールバー (コピー・切り取り・貼り付け). */
+.toolbar {
+  display: flex;
+  gap: 4px;
+}
+
+.toolbar button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+}
+
+.toolbar svg {
+  width: 1.1em;
+  height: 1.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+[data-drop-target="true"] {
+  outline: 2px dashed var(--fg);
+  outline-offset: -2px;
+}
+
 /* タブの一覧 (Windows のエクスプローラのように, 名前と閉じるボタンのタブを並べ, 右に追加ボタンを置く). */
 .tab-bar {
   display: flex;

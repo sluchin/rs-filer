@@ -11,6 +11,12 @@ vi.mock("@tauri-apps/api/app", () => ({
   getVersion: vi.fn(async () => "0.0.0"),
 }));
 
+vi.mock("@tauri-apps/api/webview", () => ({
+  getCurrentWebview: () => ({
+    onDragDropEvent: vi.fn(async () => () => {}),
+  }),
+}));
+
 // 試験の文字列は、日本語で確かめる (多言語化の試験は、tests/i18n.test.ts)
 setLanguage("ja");
 

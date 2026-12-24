@@ -240,10 +240,10 @@ describe("useTransfer", () => {
 
       act(() => result.current.copyToClipboard());
 
-      expect(copyFilesToClipboard).toHaveBeenCalledWith([
-        "/src/a.txt",
-        "/src/b.txt",
-      ]);
+      expect(copyFilesToClipboard).toHaveBeenCalledWith(
+        ["/src/a.txt", "/src/b.txt"],
+        false,
+      );
       await waitFor(() =>
         expect(notify).toHaveBeenCalledWith("2 件をコピーしました"),
       );
@@ -273,9 +273,61 @@ describe("useTransfer", () => {
     });
   });
 
+  describe("cutToClipboard", () => {
+    it("正常系: 切り取りとして入れ, 件数を知らせること", async () => {
+      vi.mocked(copyFilesToClipboard).mockResolvedValue();
+      const { result, notify } = renderTransfer(
+        pane("/src", [entry("a.txt")]),
+        pane("/dst"),
+      );
+
+      act(() => result.current.cutToClipboard());
+
+      expect(copyFilesToClipboard).toHaveBeenCalledWith(["/src/a.txt"], true);
+      await waitFor(() =>
+        expect(notify).toHaveBeenCalledWith("1 件を切り取りました"),
+      );
+    });
+  });
+
   describe("pasteFromClipboard", () => {
+    it("正常系: 切り取ったものは, 移動すること", async () => {
+      vi.mocked(readClipboardFiles).mockResolvedValue({
+        paths: ["/other/a.txt"],
+        cut: true,
+      });
+      const { result } = renderTransfer(pane("/src"), pane("/dst"));
+
+      await act(() => result.current.pasteFromClipboard());
+
+      expect(runTransfer).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "move", dest_dir: "/src" }),
+        expect.any(Function),
+      );
+    });
+
+    it("境界: 切り取った場所へ貼り付けると, 知らせるだけであること", async () => {
+      vi.mocked(readClipboardFiles).mockResolvedValue({
+        paths: ["/src/a.txt"],
+        cut: true,
+      });
+      const { result, notify, openPrompt } = renderTransfer(
+        pane("/src"),
+        pane("/dst"),
+      );
+
+      await act(() => result.current.pasteFromClipboard());
+
+      expect(notify).toHaveBeenCalledWith("このディレクトリにあるものです.");
+      expect(openPrompt).not.toHaveBeenCalled();
+      expect(runTransfer).not.toHaveBeenCalled();
+    });
+
     it("異常系: クリップボードが空なら, エラーにすること", async () => {
-      vi.mocked(readClipboardFiles).mockResolvedValue([]);
+      vi.mocked(readClipboardFiles).mockResolvedValue({
+        paths: [],
+        cut: false,
+      });
       const { result, setError } = renderTransfer(pane("/src"), pane("/dst"));
 
       await act(() => result.current.pasteFromClipboard());
@@ -284,10 +336,10 @@ describe("useTransfer", () => {
     });
 
     it("異常系: 今のディレクトリのファイルが 2 件以上なら, エラーにすること", async () => {
-      vi.mocked(readClipboardFiles).mockResolvedValue([
-        "/src/a.txt",
-        "/src/b.txt",
-      ]);
+      vi.mocked(readClipboardFiles).mockResolvedValue({
+        paths: ["/src/a.txt", "/src/b.txt"],
+        cut: false,
+      });
       const { result, setError, openPrompt } = renderTransfer(
         pane("/src"),
         pane("/dst"),
@@ -310,7 +362,10 @@ describe("useTransfer", () => {
     });
 
     it("異常系: 同名の確認に失敗したら, エラーを表示し, コピーしないこと", async () => {
-      vi.mocked(readClipboardFiles).mockResolvedValue(["/other/a.txt"]);
+      vi.mocked(readClipboardFiles).mockResolvedValue({
+        paths: ["/other/a.txt"],
+        cut: false,
+      });
       vi.mocked(checkConflicts).mockRejectedValue("check failed");
       const { result, setError } = renderTransfer(pane("/src"), pane("/dst"));
 
@@ -321,7 +376,10 @@ describe("useTransfer", () => {
     });
 
     it("正常系: 別のディレクトリのファイルで, 同名のものが無ければ, 確認せずにコピーすること", async () => {
-      vi.mocked(readClipboardFiles).mockResolvedValue(["/other/a.txt"]);
+      vi.mocked(readClipboardFiles).mockResolvedValue({
+        paths: ["/other/a.txt"],
+        cut: false,
+      });
       const { result, openConfirm } = renderTransfer(
         pane("/src"),
         pane("/dst"),

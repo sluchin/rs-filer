@@ -37,6 +37,7 @@ src/
 │   ├── AboutDialog.tsx                 # 「〜について」のダイアログ (名前、バージョン、ライセンス、リポジトリ)
 │   ├── OperationLogDialog.tsx          # 操作ログの表示
 │   ├── KeyHintBar.tsx                  # 画面下部のキー操作案内
+│   ├── Toolbar.tsx                     # ツールバー (コピー・切り取り・貼り付け)
 │   └── StatusBar.tsx                   # ステータスバー (カーソル位置の名前・ディスク空き容量・エラー表示)
 │
 ├── features/                           # 機能ごとのモジュール
@@ -61,6 +62,9 @@ src/
 │   │   ├── pathList.ts                 # パスの一覧 (履歴・ブックマーク) の横スクロール
 │   │   ├── copyText.ts                 # 右クリックのメニューで, 文字としてコピーするもの (フルパス・名前)
 │   │   └── types.ts                    # FileEntry, PaneState, SortOption等の型定義
+│   │
+│   ├── dragdrop/
+│   │   └── useFileDrag.ts              # ファイル一覧の行のドラッグと, ドロップ
 │   │
 │   ├── operations/                     # ファイル操作・進捗管理 (Phase 3)
 │   │   ├── components/
@@ -198,6 +202,7 @@ tests/
 │   ├── KeyHintBar.test.tsx
 │   └── StatusBar.test.tsx
 ├── features/
+│   ├── dragdrop.test.tsx
 │   ├── bookmarks/
 │   │   ├── components/
 │   │   │   └── BookmarkPane.test.tsx

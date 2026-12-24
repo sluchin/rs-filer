@@ -50,6 +50,43 @@ function rowPathText(li: HTMLElement): string {
     .join("");
 }
 
+const dragDrop = vi.hoisted(() => ({
+  handler: (() => {}) as (event: { payload: unknown }) => void,
+}));
+vi.mock("@tauri-apps/api/webview", () => ({
+  getCurrentWebview: () => ({
+    onDragDropEvent: async (handler: typeof dragDrop.handler) => {
+      dragDrop.handler = handler;
+      return () => {};
+    },
+  }),
+}));
+
+/** 左のペインへ, ほかの場所のファイルをドロップします. */
+function dropOnLeftPane(): void {
+  const pane = screen.getByRole("region", { name: "left pane" });
+  document.elementFromPoint = () => pane;
+  act(() =>
+    dragDrop.handler({
+      payload: {
+        type: "drop",
+        paths: ["/mock/other/b.txt"],
+        position: { x: 0, y: 0 },
+      },
+    }),
+  );
+}
+
+/** ツールバーのボタンを押します. */
+async function clickToolbar(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+): Promise<void> {
+  await user.click(
+    within(screen.getByRole("toolbar")).getByRole("button", { name }),
+  );
+}
+
 describe("App (Dual Pane)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -3060,7 +3097,7 @@ describe("App (コピー・移動・削除の実行)", () => {
   function mockPasteConflicts(nested: boolean): void {
     mockHome((cmd) => {
       if (cmd === "read_clipboard_files")
-        return Promise.resolve(["/mock/other/FolderA"]);
+        return Promise.resolve({ paths: ["/mock/other/FolderA"], cut: false });
       if (cmd === "check_conflicts") return Promise.resolve(["FolderA"]);
       if (cmd === "check_nested_conflicts") {
         return Promise.resolve(
@@ -3079,11 +3116,11 @@ describe("App (コピー・移動・削除の実行)", () => {
     });
   }
 
-  it("正常系: C-v の貼り付けでも, 同名のディレクトリの中の同名のファイルを 1 件ずつ確認すること", async () => {
+  it("正常系: 貼り付けのボタンでも, 同名のディレクトリの中の同名のファイルを 1 件ずつ確認すること", async () => {
     mockPasteConflicts(true);
     const user = await renderLoaded();
 
-    await user.keyboard("{Control>}v{/Control}");
+    await clickToolbar(user, "貼り付け");
     await user.keyboard("y");
     await screen.findByText(/FolderA\/a\.txt」は既に存在します \(1\/2\)/);
     await user.keyboard("n");
@@ -3103,11 +3140,11 @@ describe("App (コピー・移動・削除の実行)", () => {
     );
   });
 
-  it("正常系: C-v の貼り付けで, 同名のファイルが無ければ, 1 件ずつの確認は出さずに実行すること", async () => {
+  it("正常系: 貼り付けのボタンで, 同名のファイルが無ければ, 1 件ずつの確認は出さずに実行すること", async () => {
     mockPasteConflicts(false);
     const user = await renderLoaded();
 
-    await user.keyboard("{Control>}v{/Control}");
+    await clickToolbar(user, "貼り付け");
     await user.keyboard("y");
 
     await waitFor(() =>
@@ -3118,17 +3155,74 @@ describe("App (コピー・移動・削除の実行)", () => {
     expect(transferRequest()).not.toHaveProperty("skip");
   });
 
-  it("正常系: C-c で, カーソル位置の項目を, クリップボードへコピーすること", async () => {
+  it("正常系: コピーのボタンで, カーソル位置の項目を, クリップボードへコピーすること", async () => {
     mockHome();
     const user = await renderLoaded();
 
-    await user.keyboard("{Control>}c{/Control}");
+    await clickToolbar(user, "コピー");
 
     await waitFor(() =>
       expect(mockedInvoke).toHaveBeenCalledWith("copy_files_to_clipboard", {
         paths: ["/mock/home/FolderA"],
+        cut: false,
       }),
     );
+  });
+
+  it("正常系: 切り取りのボタンで, 切り取りとしてクリップボードへ入れること", async () => {
+    mockHome();
+    const user = await renderLoaded();
+
+    await clickToolbar(user, "切り取り");
+
+    await waitFor(() =>
+      expect(mockedInvoke).toHaveBeenCalledWith("copy_files_to_clipboard", {
+        paths: ["/mock/home/FolderA"],
+        cut: true,
+      }),
+    );
+  });
+
+  it.each([
+    ["c", "copy"],
+    ["m", "move"],
+  ])(
+    "正常系: ドロップして %s を押すと, %s を実行すること",
+    async (key, kind) => {
+      mockHome();
+      const user = await renderLoaded();
+
+      dropOnLeftPane();
+      expect(
+        screen.getByText('1 件を "/mock/home" へコピーか移動しますか?'),
+      ).toBeInTheDocument();
+      // ダイアログの表示中のドロップは, 無視する
+      dropOnLeftPane();
+      await user.keyboard(key);
+
+      await waitFor(() =>
+        expect(transferRequest()).toEqual(
+          expect.objectContaining({
+            kind,
+            sources: ["/mock/other/b.txt"],
+            dest_dir: "/mock/home",
+          }),
+        ),
+      );
+      // 押したキー (`m` はマーク) は, 一覧に届かない
+      expect(document.querySelector('[data-marked="true"]')).toBeNull();
+    },
+  );
+
+  it("正常系: ドロップして n を押すと, 何も実行しないこと", async () => {
+    mockHome();
+    const user = await renderLoaded();
+
+    dropOnLeftPane();
+    await user.keyboard("n");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(transferRequest()).toBeUndefined();
   });
 
   it("正常系: M-x duplicate で, 名前を聞かずに, `名前~` でコピーを始めること", async () => {
@@ -3145,15 +3239,15 @@ describe("App (コピー・移動・削除の実行)", () => {
     );
   });
 
-  it("正常系: C-v で, 今のディレクトリのファイルを貼り付けると, 区切りが \\ のパス (Windows) でも, 名前を付けてコピーすること", async () => {
+  it("正常系: 貼り付けで, 今のディレクトリのファイルを貼り付けると, 区切りが \\ のパス (Windows) でも, 名前を付けてコピーすること", async () => {
     mockHome((cmd) => {
       if (cmd === "read_clipboard_files")
-        return Promise.resolve(["\\mock\\home\\b.txt"]);
+        return Promise.resolve({ paths: ["\\mock\\home\\b.txt"], cut: false });
       return undefined;
     });
     const user = await renderLoaded();
 
-    await user.keyboard("{Control>}v{/Control}");
+    await clickToolbar(user, "貼り付け");
     const input = await screen.findByDisplayValue("b.txt");
     await user.clear(input);
     await user.type(input, "c.txt{Enter}");
@@ -3175,10 +3269,10 @@ describe("App (コピー・移動・削除の実行)", () => {
     );
   });
 
-  it("正常系: C-v の貼り付けの 1 件ずつの確認で Esc を押すと, 何も実行しないこと", async () => {
+  it("正常系: 貼り付けのボタンの 1 件ずつの確認で Esc を押すと, 何も実行しないこと", async () => {
     mockPasteConflicts(true);
     const user = await renderLoaded();
-    await user.keyboard("{Control>}v{/Control}");
+    await clickToolbar(user, "貼り付け");
     await user.keyboard("y");
     await screen.findByText(/\(1\/2\)/);
 
@@ -3253,17 +3347,17 @@ describe("App (コピー・移動・削除の実行)", () => {
     );
   });
 
-  it("正常系: C-v の貼り付けでも, 配置先のほうが新しいときは警告が出ること", async () => {
+  it("正常系: 貼り付けのボタンでも, 配置先のほうが新しいときは警告が出ること", async () => {
     mockHome((cmd) => {
       if (cmd === "read_clipboard_files")
-        return Promise.resolve(["/mock/other/b.txt"]);
+        return Promise.resolve({ paths: ["/mock/other/b.txt"], cut: false });
       if (cmd === "check_conflicts") return Promise.resolve(["b.txt"]);
       if (cmd === "check_stale_overwrites") return Promise.resolve(["b.txt"]);
       return undefined;
     });
     const user = await renderLoaded();
 
-    await user.keyboard("{Control>}v{/Control}");
+    await clickToolbar(user, "貼り付け");
 
     expect(
       await screen.findByText(

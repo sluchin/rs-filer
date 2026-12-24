@@ -623,26 +623,37 @@ export function useTransfer({
   /** 進捗ダイアログを隠して, 処理をバックグラウンドで続けます. */
   const sendToBackground = useCallback((): void => setBackground(true), []);
 
-  /** クリップボードへファイルをコピーします. */
-  const copyToClipboard = useCallback((): void => {
-    const files = targetsOf(source);
-    if (files.length === 0) {
-      setError(t("No item is selected."));
-      return;
-    }
-    const paths = files.map((f) => f.path);
-    copyFilesToClipboard(paths)
-      .then(() => {
-        notify(t("Copied {n} items", { n: String(files.length) }));
-      })
-      .catch((e) => setError(String(e)));
-  }, [source, setError, notify]);
+  /**
+   * クリップボードへファイルを入れます.
+   *
+   * @param cut - 切り取りの場合は true.
+   */
+  const toClipboard = useCallback(
+    (cut: boolean): void => {
+      const files = targetsOf(source);
+      if (files.length === 0) {
+        setError(t("No item is selected."));
+        return;
+      }
+      const paths = files.map((f) => f.path);
+      copyFilesToClipboard(paths, cut)
+        .then(() => {
+          const n = String(files.length);
+          notify(
+            cut ? t("Cut {n} items", { n }) : t("Copied {n} items", { n }),
+          );
+        })
+        .catch((e) => setError(String(e)));
+    },
+    [source, setError, notify],
+  );
 
-  /** クリップボードからファイルを貼り付けます. */
+  /** クリップボードからファイルを貼り付けます (切り取ったものは移動します). */
   const pasteFromClipboard = useCallback(async (): Promise<void> => {
     let clipboardFiles: string[];
+    let cut: boolean;
     try {
-      clipboardFiles = await readClipboardFiles();
+      ({ paths: clipboardFiles, cut } = await readClipboardFiles());
     } catch (e) {
       setError(String(e));
       return;
@@ -659,16 +670,23 @@ export function useTransfer({
       return parent !== null && isSamePath(parent, source.currentPath);
     });
 
-    if (sameDir) {
+    if (sameDir && cut) {
+      notify(t("The items are already in this directory."));
+    } else if (sameDir) {
       // 同一ディレクトリの場合, 別名でコピーを作成.
       promptCopyAs(
         clipboardFiles.map((p) => ({ path: p, name: getBaseName(p) })),
       );
     } else {
-      // 別ディレクトリからのコピーは通常のコピー処理.
-      await placeInto("copy", clipboardFiles, source.currentPath, false);
+      // 別ディレクトリからの貼り付けは, 通常のコピー (切り取りは移動).
+      await placeInto(
+        cut ? "move" : "copy",
+        clipboardFiles,
+        source.currentPath,
+        false,
+      );
     }
-  }, [source.currentPath, setError, promptCopyAs, placeInto]);
+  }, [source.currentPath, setError, notify, promptCopyAs, placeInto]);
 
   /**
    * 1 件の項目を, 同じ名前に `~` を付けた名前 (Emacs のバックアップファイルと同じ) で, 指定したディレクトリへコピーします.
@@ -742,8 +760,10 @@ export function useTransfer({
     startDelete,
     startDeleteFlagged,
     startDeletePaths,
-    copyToClipboard,
+    copyToClipboard: () => toClipboard(false),
+    cutToClipboard: () => toClipboard(true),
     pasteFromClipboard,
+    placeInto,
     duplicateFile,
     duplicatePath,
     background,

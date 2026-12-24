@@ -62,8 +62,6 @@ export const DEFAULT_BINDINGS: Record<string, Command> = {
   Z: "extract",
   c: "copy",
   C: "copyConfirm",
-  "C-c": "copyToClipboard",
-  "C-v": "pasteFromClipboard",
   w: "copyName",
   "0 w": "copyFullPath",
   W: "openExternal",

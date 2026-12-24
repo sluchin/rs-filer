@@ -440,25 +440,26 @@ export const commands = {
 	 */
 	logFrontendMessage: (entries: FrontendLogEntry[]) => __TAURI_INVOKE<void>("log_frontend_message", { entries }),
 	/**
-	 *  ファイルリストをクリップボードにコピーします.
+	 *  ファイルをシステムのクリップボードへ入れます.
 	 * 
 	 *  # Arguments
 	 * 
-	 *  * `paths` - コピーするファイルパスのリスト.
+	 *  * `paths` - ファイルパスのリスト.
+	 *  * `cut` - 切り取りの場合は `true`.
 	 * 
 	 *  # Returns
 	 * 
 	 *  成功した場合は [`Ok`]. 失敗した場合はエラー文字列を含む [`Err`].
 	 */
-	copyFilesToClipboard: (paths: string[]) => __TAURI_INVOKE<null>("copy_files_to_clipboard", { paths }),
+	copyFilesToClipboard: (paths: string[], cut: boolean) => __TAURI_INVOKE<null>("copy_files_to_clipboard", { paths, cut }),
 	/**
 	 *  クリップボードからファイルリストを読み取ります.
 	 * 
 	 *  # Returns
 	 * 
-	 *  ファイルパスのリスト. クリップボードが空またはファイルを含まない場合はエラー.
+	 *  ファイルと操作の種類. クリップボードが空またはファイルを含まない場合はエラー.
 	 */
-	readClipboardFiles: () => __TAURI_INVOKE<string[]>("read_clipboard_files"),
+	readClipboardFiles: () => __TAURI_INVOKE<ClipboardFiles>("read_clipboard_files"),
 	/**
 	 *  文字列 (フルパスや名前) を, そのままクリップボードへコピーします.
 	 * 
@@ -626,6 +627,14 @@ export type AppConfig_Serialize = {
 	 *  利用者が `config.json` を書き換えて変える. `save_config` では上書きしない.
 	 */
 	check_for_updates: boolean,
+};
+
+/**  クリップボードから読んだファイル. */
+export type ClipboardFiles = {
+	/**  ファイルパスのリスト. */
+	paths: string[],
+	/**  このアプリで切り取ったものかどうか (貼り付けで移動する). */
+	cut: boolean,
 };
 
 /**  ファイル一覧の列幅設定. */

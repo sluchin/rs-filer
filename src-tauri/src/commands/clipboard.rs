@@ -5,7 +5,24 @@
 //! 文字の区切りを使わないので, `;` や改行を含む名前もそのまま扱えます.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
+
+use serde::Serialize;
+use specta::Type;
+
+/// 切り取ったパス. クリップボードには操作の種類を入れられないので, アプリの中で覚える
+/// (同じプロセスのウィンドウで共有する).
+static CUT_FILES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// クリップボードから読んだファイル.
+#[derive(Debug, PartialEq, Serialize, Type)]
+pub struct ClipboardFiles {
+    /// ファイルパスのリスト.
+    pub paths: Vec<String>,
+    /// このアプリで切り取ったものかどうか (貼り付けで移動する).
+    pub cut: bool,
+}
 
 /// クリップボードの操作を行うトレイト. テストでは, 実際のクリップボードの代わりを渡す.
 trait SystemClipboard {
@@ -54,40 +71,51 @@ struct OsClipboard;
 
 #[cfg(not(tarpaulin_include))]
 impl OsClipboard {
-    /// クリップボードを開きます.
+    /// クリップボードを使います.
+    ///
+    /// Linux では, 入れた側がクリップボードを閉じると, 中身が消えることがあるので
+    /// (クリップボードの管理ソフトが無い場合など), 1 度開いたら, アプリの終了まで開いたままにします.
+    ///
+    /// # Arguments
+    ///
+    /// * `action` - クリップボードを使う関数.
     ///
     /// # Returns
     ///
-    /// クリップボード. 開けない場合はエラー文字列を含む [`Err`].
-    fn open() -> Result<arboard::Clipboard, String> {
-        arboard::Clipboard::new().map_err(|e| format!("Failed to access clipboard: {}", e))
+    /// `action` の結果. 開けない場合はエラー文字列を含む [`Err`].
+    fn with<T>(action: impl FnOnce(&mut arboard::Clipboard) -> T) -> Result<T, String> {
+        static CLIPBOARD: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
+        let mut opened = CLIPBOARD.lock().unwrap_or_else(PoisonError::into_inner);
+        let clipboard = match opened.as_mut() {
+            Some(clipboard) => clipboard,
+            None => opened.insert(
+                arboard::Clipboard::new()
+                    .map_err(|e| format!("Failed to access clipboard: {}", e))?,
+            ),
+        };
+        Ok(action(clipboard))
     }
 }
 
 #[cfg(not(tarpaulin_include))]
 impl SystemClipboard for OsClipboard {
     fn set_text(&self, text: String) -> Result<(), String> {
-        Self::open()?
-            .set_text(text)
-            .map_err(|e| format!("Failed to copy: {}", e))
+        Self::with(|c| c.set_text(text))?.map_err(|e| format!("Failed to copy: {}", e))
     }
 
     fn get_text(&self) -> Result<String, String> {
-        match Self::open()?.get_text() {
+        match Self::with(|c| c.get_text())? {
             Err(arboard::Error::ContentNotAvailable) => Ok(String::new()),
             result => result.map_err(|e| format!("Failed to read clipboard: {}", e)),
         }
     }
 
     fn set_file_list(&self, paths: &[String]) -> Result<(), String> {
-        Self::open()?
-            .set()
-            .file_list(paths)
-            .map_err(|e| format!("Failed to copy: {}", e))
+        Self::with(|c| c.set().file_list(paths))?.map_err(|e| format!("Failed to copy: {}", e))
     }
 
     fn get_file_list(&self) -> Result<Vec<String>, String> {
-        match Self::open()?.get().file_list() {
+        match Self::with(|c| c.get().file_list())? {
             Ok(paths) => Ok(paths
                 .iter()
                 .map(|p| p.to_string_lossy().into_owned())
@@ -202,34 +230,111 @@ fn copy_text_with(clipboard: &dyn SystemClipboard, text: String) -> Result<(), S
     clipboard.set_text(text)
 }
 
-/// ファイルリストをクリップボードにコピーします.
+/// ファイルをクリップボードへ入れ, 切り取りかどうかを覚えます.
 ///
 /// # Arguments
 ///
-/// * `paths` - コピーするファイルパスのリスト.
+/// * `clipboard` - 書き込むクリップボード.
+/// * `store` - 切り取ったパスを覚える場所.
+/// * `paths` - ファイルパスのリスト.
+/// * `cut` - 切り取りの場合は `true`. コピーなら, 覚えていたものを忘れる.
+///
+/// # Returns
+///
+/// 成功した場合は [`Ok`]. 失敗した場合は [`copy_files_with`] のエラー.
+fn set_files_with(
+    clipboard: &dyn SystemClipboard,
+    store: &Mutex<Vec<String>>,
+    paths: Vec<String>,
+    cut: bool,
+) -> Result<(), String> {
+    copy_files_with(clipboard, paths.clone())?;
+    let mut stored = store.lock().unwrap_or_else(PoisonError::into_inner);
+    *stored = if cut { paths } else { Vec::new() };
+    Ok(())
+}
+
+/// クリップボードのファイルを読み, 切り取ったものかを判定します.
+///
+/// クリップボードは, リンクの先の実体のパスを返すことがあるので, 実体のパスで比べます.
+/// 切り取ったものなら, 覚えておいたパスを返します (リンク先ではなく, 切り取ったリンクを移すため).
+///
+/// # Arguments
+///
+/// * `clipboard` - 読み取るクリップボード.
+/// * `store` - 切り取ったパスを覚えた場所.
+///
+/// # Returns
+///
+/// ファイルと操作の種類. 失敗した場合は [`read_files_with`] のエラー.
+fn get_files_with(
+    clipboard: &dyn SystemClipboard,
+    store: &Mutex<Vec<String>>,
+) -> Result<ClipboardFiles, String> {
+    let paths = read_files_with(clipboard)?;
+    let cut: Vec<String> = store
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .filter(|p| entry_exists(p))
+        .cloned()
+        .collect();
+    if !cut.is_empty() && real_paths(&cut) == real_paths(&paths) {
+        return Ok(ClipboardFiles {
+            paths: cut,
+            cut: true,
+        });
+    }
+    Ok(ClipboardFiles { paths, cut: false })
+}
+
+/// 比べるために, 実体のパスを並べ替えて返します (分からないものは, そのまま).
+///
+/// # Arguments
+///
+/// * `paths` - パスのリスト.
+///
+/// # Returns
+///
+/// 並べ替えた実体のパス.
+fn real_paths(paths: &[String]) -> Vec<PathBuf> {
+    let mut real: Vec<PathBuf> = paths
+        .iter()
+        .map(|p| fs::canonicalize(p).unwrap_or_else(|_| PathBuf::from(p)))
+        .collect();
+    real.sort();
+    real
+}
+
+/// ファイルをシステムのクリップボードへ入れます.
+///
+/// # Arguments
+///
+/// * `paths` - ファイルパスのリスト.
+/// * `cut` - 切り取りの場合は `true`.
 ///
 /// # Returns
 ///
 /// 成功した場合は [`Ok`]. 失敗した場合はエラー文字列を含む [`Err`].
-// 実際のクリップボードを書き換えるため, カバレッジの対象外にする (ロジックは copy_files_with で検証する).
+// 実際のクリップボードを書き換えるため, カバレッジの対象外にする (ロジックは set_files_with で検証する).
 #[tauri::command]
 #[specta::specta]
 #[cfg(not(tarpaulin_include))]
-pub fn copy_files_to_clipboard(paths: Vec<String>) -> Result<(), String> {
-    copy_files_with(&OsClipboard, paths)
+pub fn copy_files_to_clipboard(paths: Vec<String>, cut: bool) -> Result<(), String> {
+    set_files_with(&OsClipboard, &CUT_FILES, paths, cut)
 }
 
 /// クリップボードからファイルリストを読み取ります.
 ///
 /// # Returns
 ///
-/// ファイルパスのリスト. クリップボードが空またはファイルを含まない場合はエラー.
-// 実際のクリップボードを読むため, カバレッジの対象外にする (ロジックは read_files_with で検証する).
+/// ファイルと操作の種類. クリップボードが空またはファイルを含まない場合はエラー.
+// 実際のクリップボードを読むため, カバレッジの対象外にする (ロジックは get_files_with で検証する).
 #[tauri::command]
 #[specta::specta]
 #[cfg(not(tarpaulin_include))]
-pub fn read_clipboard_files() -> Result<Vec<String>, String> {
-    read_files_with(&OsClipboard)
+pub fn read_clipboard_files() -> Result<ClipboardFiles, String> {
+    get_files_with(&OsClipboard, &CUT_FILES)
 }
 
 /// クリップボードへ入れる文字列を確かめます (空の文字列は入れません).

@@ -24,6 +24,7 @@ export const COMMANDS = [
   "copy",
   "copyConfirm",
   "copyToClipboard",
+  "cutToClipboard",
   "pasteFromClipboard",
   "copyFullPath",
   "copyName",

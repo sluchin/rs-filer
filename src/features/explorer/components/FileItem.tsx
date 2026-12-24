@@ -77,6 +77,8 @@ export default function FileItem({
       data-cursor={cursor}
       data-marked={marked}
       data-flagged={flagged}
+      data-path={file.path}
+      data-is-dir={file.is_dir}
       aria-current={cursor === "active" ? "true" : undefined}
       onClick={onClick}
       onDoubleClick={onDoubleClick}

@@ -30,6 +30,8 @@ import { resolveCommandName } from "./features/keybindings/commandNames";
 import { useUserKeymap } from "./features/keybindings/hooks/useUserKeymap";
 import type { Command } from "./features/keybindings/types";
 import { useCommandDispatcher } from "./features/keybindings/hooks/useCommandDispatcher";
+import { useFileDrag } from "./features/dragdrop/useFileDrag";
+import Toolbar from "./components/Toolbar";
 import { resolveKey } from "./features/keybindings/keymap";
 import { useKeymap } from "./features/keybindings/useKeymap";
 import BackgroundTaskBar from "./features/operations/components/BackgroundTaskBar";
@@ -347,14 +349,36 @@ export default function App(): ReactElement {
   // ダイアログ・パレット・ブックマークや履歴の一覧など, 文字入力や別の操作を待っている間は,
   // グローバルなキー操作 (カーソル移動など) を無効にする. アクティブなペインのみを見るのは,
   // 一覧をブックマーク・履歴に差し替えていても, 反対側のペインは通常どおり操作できるようにするため.
-  const pending = useKeymap(
-    runCommand,
+  const keysEnabled =
     operations.dialog === null &&
-      navigation.drives === null &&
-      !dialogs.isBlocking(activePane) &&
-      (transfer.task === null || transfer.background),
-    keymap,
-  );
+    navigation.drives === null &&
+    !dialogs.isBlocking(activePane) &&
+    (transfer.task === null || transfer.background);
+  const pending = useKeymap(runCommand, keysEnabled, keymap);
+
+  // ドロップしたものは, コピーか移動かを尋ねる (誤ってドラッグしても, 何も起きないように)
+  useFileDrag({
+    panes: { left: leftPane, right: rightPane },
+    onDrop: (sources, destDir) => {
+      if (operations.dialog !== null) {
+        return;
+      }
+      const place = (kind: "copy" | "move"): void =>
+        void transfer.placeInto(kind, sources, destDir, false);
+      operations.openChoice(
+        t("Drop files"),
+        t('Copy or move {n} items to "{dir}"?', {
+          n: String(sources.length),
+          dir: destDir,
+        }),
+        [
+          { key: "c", label: t("Copy"), run: () => place("copy") },
+          { key: "m", label: t("Move"), run: () => place("move") },
+          { key: "n", label: t("Cancel"), run: () => {} },
+        ],
+      );
+    },
+  });
 
   /**
    * 項目クリック時に, ペインをアクティブにしてカーソルを移す.
@@ -685,6 +709,7 @@ export default function App(): ReactElement {
       data-theme={settings.config.theme}
       data-font-size={settings.config.font_size}
     >
+      <Toolbar disabled={!keysEnabled} onCommand={runCommand} />
       <TabBar
         tabs={tabs.tabs}
         onSelect={tabs.selectTab}

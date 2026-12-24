@@ -90,6 +90,8 @@ function Pane({
       role="region"
       aria-label={`${paneId} pane`}
       data-active={isActive}
+      data-pane-id={paneId}
+      data-dir={state.currentPath}
       onClick={onActivate}
       className="pane"
     >

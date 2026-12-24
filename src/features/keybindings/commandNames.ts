@@ -25,6 +25,7 @@ export const COMMAND_DESCRIPTIONS: Record<Command, string> = {
   copy: "Copy to the opposite pane",
   copyConfirm: "Confirm, then copy to the opposite pane",
   copyToClipboard: "Copy to the clipboard",
+  cutToClipboard: "Cut to the clipboard",
   pasteFromClipboard: "Paste from the clipboard",
   copyFullPath: "Copy the full path as text",
   copyName: "Copy the file (directory) name as text",

@@ -102,9 +102,14 @@ function ConfirmBody({
         if (moveButtonFocus(e)) {
           return;
         }
+        // 使ったキーは, 閉じた後の一覧のキー操作 (`n` は次の行など) に届かないようにする
         if (e.key === "y") {
+          e.preventDefault();
+          e.stopPropagation();
           dialog.onConfirm();
         } else if (e.key === "n") {
+          e.preventDefault();
+          e.stopPropagation();
           onClose();
         }
       }}
@@ -141,7 +146,9 @@ function ChoiceBody({
         }
         const choice = dialog.choices.find((c) => c.key === e.key);
         if (choice) {
+          // `m` が一覧のマークにならないように, 一覧のキー操作へは渡さない
           e.preventDefault();
+          e.stopPropagation();
           choice.run();
         }
       }}

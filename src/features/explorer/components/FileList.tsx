@@ -196,6 +196,7 @@ function ParentRow({
       className="file-row"
       style={rowStyle}
       data-cursor={cursor}
+      data-parent="true"
       aria-current={cursor === "active" ? "true" : undefined}
       onClick={onClick}
       onDoubleClick={onDoubleClick}

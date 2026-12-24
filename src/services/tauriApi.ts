@@ -1,5 +1,6 @@
 import { Channel, convertFileSrc } from "@tauri-apps/api/core";
 import { commands } from "../bindings";
+import type { ClipboardFiles } from "../bindings";
 import type {
   DiskSpace,
   FileEntry,
@@ -300,10 +301,14 @@ export function cancelTransfer(): Promise<void> {
  * ファイルリストをシステムクリップボードにコピーします.
  *
  * @param paths - コピーするファイルパスの配列.
+ * @param cut - 切り取りの場合は true (このアプリで貼り付けると移動する).
  * @returns 完了したら解決する Promise. 失敗した場合は, エラーの文字列で拒否する.
  */
-export async function copyFilesToClipboard(paths: string[]): Promise<void> {
-  await commands.copyFilesToClipboard(paths);
+export async function copyFilesToClipboard(
+  paths: string[],
+  cut: boolean,
+): Promise<void> {
+  await commands.copyFilesToClipboard(paths, cut);
 }
 
 /**
@@ -319,9 +324,9 @@ export async function copyTextToClipboard(text: string): Promise<void> {
 /**
  * システムクリップボードからファイルリストを読み取ります.
  *
- * @returns ファイルパスの配列.
+ * @returns ファイルパスの配列と, 切り取ったものかどうか.
  */
-export function readClipboardFiles(): Promise<string[]> {
+export function readClipboardFiles(): Promise<ClipboardFiles> {
   return commands.readClipboardFiles();
 }
 

@@ -141,10 +141,9 @@ describe("resolveKey", () => {
     });
   });
 
-  it("正常系: C-c でクリップボードコピー, M-Left/Right で履歴移動, C-x の後に . で隠しファイルの切り替えになること", () => {
-    expect(resolveKey(key("c", { ctrlKey: true }), null)).toEqual({
-      command: "copyToClipboard",
-    });
+  it("正常系: C-c と C-v は割り当てず, M-Left/Right で履歴移動, C-x の後に . で隠しファイルの切り替えになること", () => {
+    expect(resolveKey(key("c", { ctrlKey: true }), null)).toEqual({});
+    expect(resolveKey(key("v", { ctrlKey: true }), null)).toEqual({});
     expect(resolveKey(key("ArrowLeft", { altKey: true }), null)).toEqual({
       command: "historyBack",
     });

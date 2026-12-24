@@ -118,6 +118,68 @@ fn test_copy_files_with_dangling_symlink_success() {
 }
 
 #[test]
+fn test_cut_files_success() {
+    let dir = tempdir().unwrap();
+    let a = path_string(&dir.path().join("a.txt"));
+    let b = path_string(&dir.path().join("b.txt"));
+    fs::write(&a, "1").unwrap();
+    fs::write(&b, "2").unwrap();
+    let clipboard = FakeClipboard::default();
+    let store = Mutex::new(Vec::new());
+    let files = |paths: &[&String], cut| ClipboardFiles {
+        paths: paths.iter().map(|p| p.to_string()).collect(),
+        cut,
+    };
+
+    set_files_with(&clipboard, &store, vec![a.clone(), b.clone()], true).unwrap();
+    assert_eq!(
+        get_files_with(&clipboard, &store).unwrap(),
+        files(&[&a, &b], true)
+    );
+
+    // 他のアプリがクリップボードを書き換えたら, 切り取りではない
+    clipboard.set_file_list(std::slice::from_ref(&a)).unwrap();
+    assert_eq!(
+        get_files_with(&clipboard, &store).unwrap(),
+        files(&[&a], false)
+    );
+
+    // コピーし直したら, 切り取りを忘れる
+    set_files_with(&clipboard, &store, vec![a.clone()], false).unwrap();
+    assert_eq!(
+        get_files_with(&clipboard, &store).unwrap(),
+        files(&[&a], false)
+    );
+    assert!(set_files_with(&clipboard, &store, vec![], true).is_err());
+    assert!(get_files_with(&FakeClipboard::failing(), &store).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn test_cut_symlink_returns_the_link_success() {
+    let dir = tempdir().unwrap();
+    let target = dir.path().join("target");
+    let link = dir.path().join("link");
+    fs::write(&target, "1").unwrap();
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let clipboard = FakeClipboard::default();
+    let store = Mutex::new(Vec::new());
+
+    set_files_with(&clipboard, &store, vec![path_string(&link)], true).unwrap();
+    // 実際のクリップボードは, リンク先のパスを返す
+    let real = path_string(&fs::canonicalize(&target).unwrap());
+    clipboard.set_file_list(&[real]).unwrap();
+
+    assert_eq!(
+        get_files_with(&clipboard, &store).unwrap(),
+        ClipboardFiles {
+            paths: vec![path_string(&link)],
+            cut: true
+        }
+    );
+}
+
+#[test]
 fn test_copy_files_with_failure() {
     let dir = tempdir().unwrap();
     let a = dir.path().join("a.txt");
