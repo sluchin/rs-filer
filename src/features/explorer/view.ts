@@ -50,14 +50,13 @@ export function normalizeColumnOrder(saved: string[] = []): ColumnName[] {
 
 /**
  * `s` キーで順に切り替えるソートの設定. 列の並びの順 (左から) に, 昇順と降順を並べます.
- * 列の無い拡張子は, 最後です.
  *
  * @param order - 列の順序.
  * @returns ソートの設定の並び.
  */
 export function sortCycle(order: ColumnName[]): SortOption[] {
   const keys = order.flatMap((column) => COLUMN_SORT_KEY[column] ?? []);
-  return [...keys, "ext" as const].flatMap((key) => [
+  return keys.flatMap((key) => [
     { key, desc: false },
     { key, desc: true },
   ]);
@@ -69,7 +68,6 @@ export const SORT_CYCLE: SortOption[] = sortCycle(DEFAULT_COLUMN_ORDER);
 /** ソートの基準の表示名. */
 const SORT_LABELS: Record<SortKey, string> = {
   name: "Name",
-  ext: "Extension",
   size: "Size",
   date: "Modified",
   kind: "Type",
@@ -125,17 +123,6 @@ export function sortByColumn(current: SortOption, key: SortKey): SortOption {
 }
 
 /**
- * ファイル名の拡張子 (小文字, ドットなし) を返します. 先頭のドットだけの名前 (`.bashrc`) は拡張子なしです.
- *
- * @param name - ファイル名.
- * @returns 拡張子. 無い場合は空文字.
- */
-export function extensionOf(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
-}
-
-/**
  * 自然順 (数値対応) かつ大文字小文字を区別しない名前比較用の Collator インスタンス.
  * localeCompare は呼び出し毎に Collator を生成して高コストになるため, モジュールレベルでキャッシュして再利用する.
  */
@@ -161,8 +148,6 @@ export function compareNames(a: string, b: string): number {
 interface DecoratedEntry {
   /** 元のエントリ. */
   entry: FileEntry;
-  /** 拡張子 (拡張子の順で並べるときに使う). */
-  ext: string;
   /** サイズ (バイト). */
   size: number;
   /** 更新日時 (日時の順で並べるときに使う). */
@@ -192,9 +177,7 @@ function compareDecorated(
   if (sort.key === "date") {
     result = a.date - b.date;
   } else if (!a.entry.is_dir) {
-    if (sort.key === "ext") {
-      result = nameCollator.compare(a.ext, b.ext);
-    } else if (sort.key === "size") {
+    if (sort.key === "size") {
       result = a.size - b.size;
     } else if (sort.key === "kind") {
       result = nameCollator.compare(a.kind, b.kind);
@@ -210,7 +193,7 @@ function compareDecorated(
  * 全エントリから, 表示するエントリの一覧を作ります.
  *
  * 隠しファイルの除外, 名前の絞り込み (大文字小文字を区別しない部分一致), ソートを適用します.
- * シュワルツ変換により各エントリの比較キー (拡張子・サイズ・更新日時) を事前計算し,
+ * シュワルツ変換により各エントリの比較キー (サイズ・更新日時・種類) を事前計算し,
  * キャッシュした Intl.Collator を用いて高速にソートします.
  *
  * @param all - ディレクトリ内のすべてのエントリ.
@@ -219,7 +202,6 @@ function compareDecorated(
  */
 export function deriveFiles(all: FileEntry[], view: ViewOptions): FileEntry[] {
   const needle = (view.filter ?? "").toLowerCase();
-  const isExt = view.sort.key === "ext";
   const isKind = view.sort.key === "kind";
 
   const decorated: DecoratedEntry[] = [];
@@ -230,7 +212,6 @@ export function deriveFiles(all: FileEntry[], view: ViewOptions): FileEntry[] {
     ) {
       decorated.push({
         entry: f,
-        ext: isExt && !f.is_dir ? extensionOf(f.name) : "",
         size: f.size ?? 0,
         date: f.modified ?? 0,
         kind: isKind && !f.is_dir ? kindLabel(f.name, false) : "",

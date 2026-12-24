@@ -35,7 +35,7 @@ export type PaneId = "left" | "right";
 /**
  * ソートの基準.
  */
-export type SortKey = "name" | "ext" | "size" | "date" | "kind";
+export type SortKey = "name" | "size" | "date" | "kind";
 
 /**
  * ソートの設定.

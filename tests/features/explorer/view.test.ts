@@ -4,7 +4,6 @@ import {
   compareNames,
   compilePattern,
   deriveFiles,
-  extensionOf,
   DEFAULT_COLUMN_ORDER,
   nextSort,
   normalizeColumnOrder,
@@ -33,17 +32,6 @@ const view = {
   sort: { key: "name" as const, desc: false },
   filter: null,
 };
-
-describe("extensionOf", () => {
-  it.each([
-    ["a.TXT", "txt"],
-    ["a.tar.gz", "gz"],
-    [".bashrc", ""],
-    ["Makefile", ""],
-  ])("正常系: %s の拡張子は %j であること", (name, expected) => {
-    expect(extensionOf(name)).toBe(expected);
-  });
-});
 
 describe("deriveFiles", () => {
   const all = [
@@ -78,11 +66,9 @@ describe("deriveFiles", () => {
     expect(result[2]).toBe("file10.txt");
   });
 
-  it("正常系: 拡張子・サイズ・更新日時でソートできること", () => {
-    const by = (key: "ext" | "size" | "date", desc = false): string[] =>
+  it("正常系: サイズ・更新日時でソートできること", () => {
+    const by = (key: "size" | "date", desc = false): string[] =>
       names(deriveFiles(all, { ...view, sort: { key, desc } })).slice(2);
-    expect(by("ext")[0]).toBe(".hidden");
-    expect(by("ext")[1]).toBe("c.js");
     expect(by("size")[0]).toBe(".hidden");
     expect(by("size").slice(-1)).toEqual(["b.txt"]);
     expect(by("date").slice(-1)).toEqual(["b.txt"]);
@@ -130,15 +116,6 @@ describe("deriveFiles", () => {
       "file2.txt",
       "file10.txt",
     ]);
-  });
-
-  it("正常系: 同一拡張子のファイルは名前の自然順でタイブレークされること", () => {
-    const sameExt = [entry("z.txt"), entry("a10.txt"), entry("a2.txt")];
-    expect(
-      names(
-        deriveFiles(sameExt, { ...view, sort: { key: "ext", desc: false } }),
-      ),
-    ).toEqual(["a2.txt", "a10.txt", "z.txt"]);
   });
 });
 
@@ -188,7 +165,7 @@ describe("nextSort / sortLabel", () => {
   it("正常系: 列の順序を変えると, その順に切り替わること (拡張子は最後)", () => {
     const order = normalizeColumnOrder(["col_date", "col_attr", "col_name"]);
     expect(sortCycle(order).map((s) => s.key)).toEqual(
-      ["date", "name", "kind", "size", "ext"].flatMap((key) => [key, key]),
+      ["date", "name", "kind", "size"].flatMap((key) => [key, key]),
     );
     expect(nextSort({ key: "date", desc: true }, order)).toEqual({
       key: "name",
@@ -221,7 +198,6 @@ describe("nextSort / sortLabel", () => {
   it("正常系: 表示用の文字列になること", () => {
     expect(sortLabel({ key: "name", desc: false })).toBe("名前 ↑");
     expect(sortLabel({ key: "date", desc: true })).toBe("更新日時 ↓");
-    expect(sortLabel({ key: "ext", desc: false })).toBe("拡張子 ↑");
     expect(sortLabel({ key: "size", desc: false })).toBe("サイズ ↑");
   });
 });

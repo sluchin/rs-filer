@@ -2177,9 +2177,6 @@ describe("App (表示・ソート・絞り込み)", () => {
     expect(statusText()).toContain("更新日時 ↓");
     expect(leftNames()[1]).toBe("b.md");
 
-    await user.keyboard("ss");
-    expect(statusText()).toContain("拡張子 ↓");
-
     await user.keyboard("s");
     expect(statusText()).toContain("名前 ↑");
   });
@@ -2230,7 +2227,7 @@ describe("App (表示・ソート・絞り込み)", () => {
         }),
       }),
     );
-    // 並びの先頭がサイズになったので, 名前 ↓ の次は種類, 拡張子 ↓ の次はサイズ
+    // 並びの先頭がサイズになったので, 名前 ↓ の次は種類
     await user.keyboard("ss");
     expect(statusText()).toContain("種類 ↑");
     vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockRestore();
