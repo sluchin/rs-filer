@@ -1413,7 +1413,7 @@ fn delete_one(
     let metadata = fs::symlink_metadata(path)
         .map_err(|_| Stop::Failed(format!("Path does not exist: {}", path.display())))?;
     if !permanent {
-        return trasher(path).map_err(|e| Stop::Failed(format!("trash: {}: {e}", path.display())));
+        return trasher(path).map_err(|e| Stop::Failed(trash_failure(path, &e, find_in_use(path))));
     }
     if metadata.is_dir() {
         fs::remove_dir_all(path).map_err(at("remove", path))?;
@@ -1421,6 +1421,71 @@ fn delete_one(
         remove_entry(path).map_err(at("remove", path))?;
     }
     Ok(())
+}
+
+/// ゴミ箱へ移せなかったときの文を作ります.
+///
+/// # Arguments
+///
+/// * `path` - 削除しようとした対象.
+/// * `error` - ゴミ箱へ移動する関数のエラー.
+/// * `in_use` - 他のプログラムが開いているファイル ([`find_in_use`]).
+///
+/// # Returns
+///
+/// 使用中のファイルがあれば, そのことを知らせる文. それ以外は `trash: ` で始まる文
+/// (画面は, この形の失敗だけを, ホームのゴミ箱へ移すか確かめる対象にする).
+fn trash_failure(path: &Path, error: &str, in_use: Option<PathBuf>) -> String {
+    match in_use {
+        Some(file) => format!("File is in use by another program: {}", file.display()),
+        None => format!("trash: {}: {error}", path.display()),
+    }
+}
+
+/// 他のプログラムが開いていて, 移動も削除もできないファイルを探します.
+///
+/// Windows では, 削除の共有を許さずに開いているプログラムがあると, 移せません.
+/// ディレクトリは, 中のファイルも調べます (リンクの先はたどらない).
+///
+/// # Arguments
+///
+/// * `path` - 調べる対象.
+///
+/// # Returns
+///
+/// 最初に見つかった使用中のファイル. 無ければ [`None`].
+#[cfg(windows)]
+#[cfg(not(tarpaulin_include))]
+fn find_in_use(path: &Path) -> Option<PathBuf> {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    const DELETE: u32 = 0x0001_0000;
+    const SHARE_ALL: u32 = 0x7;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+
+    let opened = fs::OpenOptions::new()
+        .access_mode(DELETE)
+        .share_mode(SHARE_ALL)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path);
+    if opened.is_err_and(|e| e.raw_os_error() == Some(ERROR_SHARING_VIOLATION)) {
+        return Some(path.to_path_buf());
+    }
+    if !fs::symlink_metadata(path).is_ok_and(|m| m.is_dir()) {
+        return None;
+    }
+    fs::read_dir(path)
+        .ok()?
+        .flatten()
+        .find_map(|entry| find_in_use(&entry.path()))
+}
+
+/// Windows 以外では, 開いているファイルも移せるので, 常に [`None`] です.
+#[cfg(not(windows))]
+fn find_in_use(_path: &Path) -> Option<PathBuf> {
+    None
 }
 
 /// ファイルまたはディレクトリをゴミ箱へ移動します.

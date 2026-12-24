@@ -63,6 +63,8 @@ const JA: Catalog = {
     "ゴミ箱を使えません. {n} 件を {dir} へ移動します.",
   "Moved {n} items to the home trash: {dir} {where}":
     "{n} 件をホームのゴミ箱へ移動しました: {dir} {where}",
+  "File is in use by another program: {path}":
+    "他のプログラムが開いているため, 削除できません: {path}",
   "Cannot move a directory that contains the home trash: {path}":
     "ホームのゴミ箱を含むディレクトリは移せません: {path}",
   "Flag for deletion and move down": "削除の印を付けて下へ",

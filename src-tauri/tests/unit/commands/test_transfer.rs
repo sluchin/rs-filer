@@ -565,6 +565,19 @@ fn test_transfer_delete_trash_uses_trasher() {
 }
 
 #[test]
+fn test_trash_failure_message() {
+    let dir = Path::new("/d");
+    assert_eq!(
+        trash_failure(dir, "denied", None),
+        "trash: /d: denied".to_string()
+    );
+    assert_eq!(
+        trash_failure(dir, "denied", Some(dir.join("f"))),
+        "File is in use by another program: /d/f".to_string()
+    );
+}
+
+#[test]
 fn test_transfer_delete_missing_failure() {
     let dir = tempdir().unwrap();
     let missing = dir.path().join("missing");
