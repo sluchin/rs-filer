@@ -3003,6 +3003,7 @@ dependencies = [
  "env_logger",
  "flate2",
  "fs4",
+ "gtk",
  "libc",
  "log",
  "open",

@@ -289,6 +289,7 @@ src-tauri/tests/
     └── commands/
         ├── test_archive.rs
         ├── test_clipboard.rs
+        ├── test_clipboard_linux.rs
         ├── test_config.rs
         ├── test_exec.rs
         ├── test_frontend_log.rs

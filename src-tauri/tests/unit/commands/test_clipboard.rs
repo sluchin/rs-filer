@@ -11,6 +11,8 @@ use tempfile::tempdir;
 struct FakeClipboard {
     text: RefCell<String>,
     files: RefCell<Vec<String>>,
+    /// 読み取りで返す, 切り取りかどうか (形式が伝えない OS は `None`).
+    known: Option<bool>,
     fail: bool,
 }
 
@@ -57,15 +59,15 @@ impl SystemClipboard for FakeClipboard {
         Ok(self.text.borrow().clone())
     }
 
-    fn set_file_list(&self, paths: &[String]) -> Result<(), String> {
+    fn set_file_list(&self, paths: &[String], _cut: bool) -> Result<(), String> {
         self.check()?;
         *self.files.borrow_mut() = paths.to_vec();
         Ok(())
     }
 
-    fn get_file_list(&self) -> Result<Vec<String>, String> {
+    fn get_file_list(&self) -> Result<FileList, String> {
         self.check()?;
-        Ok(self.files.borrow().clone())
+        Ok((self.files.borrow().clone(), self.known))
     }
 }
 
@@ -87,6 +89,7 @@ fn test_copy_files_with_existing_only_success() {
     copy_files_with(
         &clipboard,
         vec![path_string(&a), path_string(&missing), path_string(&b)],
+        false,
     )
     .unwrap();
 
@@ -95,7 +98,7 @@ fn test_copy_files_with_existing_only_success() {
         vec![path_string(&a), path_string(&b)]
     );
     assert_eq!(
-        read_files_with(&clipboard).unwrap(),
+        read_files_with(&clipboard).unwrap().0,
         vec![path_string(&a), path_string(&b)]
     );
 }
@@ -109,10 +112,10 @@ fn test_copy_files_with_dangling_symlink_success() {
     std::os::unix::fs::symlink(dir.path().join("missing"), &link).unwrap();
     let clipboard = FakeClipboard::default();
 
-    copy_files_with(&clipboard, vec![path_string(&link)]).unwrap();
+    copy_files_with(&clipboard, vec![path_string(&link)], false).unwrap();
 
     assert_eq!(
-        read_files_with(&clipboard).unwrap(),
+        read_files_with(&clipboard).unwrap().0,
         vec![path_string(&link)]
     );
 }
@@ -138,7 +141,9 @@ fn test_cut_files_success() {
     );
 
     // 他のアプリがクリップボードを書き換えたら, 切り取りではない
-    clipboard.set_file_list(std::slice::from_ref(&a)).unwrap();
+    clipboard
+        .set_file_list(std::slice::from_ref(&a), false)
+        .unwrap();
     assert_eq!(
         get_files_with(&clipboard, &store).unwrap(),
         files(&[&a], false)
@@ -168,7 +173,7 @@ fn test_cut_symlink_returns_the_link_success() {
     set_files_with(&clipboard, &store, vec![path_string(&link)], true).unwrap();
     // 実際のクリップボードは, リンク先のパスを返す
     let real = path_string(&fs::canonicalize(&target).unwrap());
-    clipboard.set_file_list(&[real]).unwrap();
+    clipboard.set_file_list(&[real], false).unwrap();
 
     assert_eq!(
         get_files_with(&clipboard, &store).unwrap(),
@@ -187,15 +192,20 @@ fn test_copy_files_with_failure() {
     let clipboard = FakeClipboard::default();
 
     assert_eq!(
-        copy_files_with(&clipboard, vec![]).unwrap_err(),
+        copy_files_with(&clipboard, vec![], false).unwrap_err(),
         "No files to copy"
     );
     assert_eq!(
-        copy_files_with(&clipboard, vec![path_string(&dir.path().join("none"))]).unwrap_err(),
+        copy_files_with(
+            &clipboard,
+            vec![path_string(&dir.path().join("none"))],
+            false
+        )
+        .unwrap_err(),
         "No existing files to copy"
     );
     assert_eq!(
-        copy_files_with(&FakeClipboard::failing(), vec![path_string(&a)]).unwrap_err(),
+        copy_files_with(&FakeClipboard::failing(), vec![path_string(&a)], false).unwrap_err(),
         "clipboard error"
     );
 }
@@ -227,7 +237,10 @@ fn test_read_files_with_text_fallback_success() {
     let clipboard =
         FakeClipboard::with_text(&format!("{}\n{}", path_string(&a), path_string(&missing)));
 
-    assert_eq!(read_files_with(&clipboard).unwrap(), vec![path_string(&a)]);
+    assert_eq!(
+        read_files_with(&clipboard).unwrap().0,
+        vec![path_string(&a)]
+    );
 }
 
 #[test]
@@ -264,4 +277,28 @@ fn test_copy_text_with_success_and_failure() {
         copy_text_with(&FakeClipboard::failing(), "x".to_string()).unwrap_err(),
         "clipboard error"
     );
+}
+
+#[test]
+fn test_get_files_follows_the_clipboard_action_success() {
+    let dir = tempdir().unwrap();
+    let a = dir.path().join("a.txt");
+    fs::write(&a, "1").unwrap();
+    let a = path_string(&a);
+    let store = Mutex::new(Vec::new());
+
+    // ほかのアプリが切り取ったものは, このアプリで覚えていなくても, 切り取り.
+    for cut in [true, false] {
+        let clipboard = FakeClipboard {
+            known: Some(cut),
+            ..FakeClipboard::with_files(std::slice::from_ref(&a))
+        };
+        assert_eq!(
+            get_files_with(&clipboard, &store).unwrap(),
+            ClipboardFiles {
+                paths: vec![a.clone()],
+                cut
+            }
+        );
+    }
 }

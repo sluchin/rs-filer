@@ -60,3 +60,7 @@ tauri = { version = "2", features = ["test"] }
 
 [target."cfg(unix)".dependencies]
 libc = "0.2.189"
+
+# クリップボードへ GNOME の形式を入れるために使う (Tauri が使う GTK と同じもの).
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"

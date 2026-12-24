@@ -1,7 +1,7 @@
 //! ファイルパスのクリップボード操作.
 //!
 //! ファイルは, OS 標準のファイルリスト形式 (Windows は `CF_HDROP`, macOS は `NSURL`, Linux は
-//! `text/uri-list`) でクリップボードへ入れるので, OS のファイルマネージャとコピー・貼り付けができます.
+//! `text/uri-list` と GNOME の形式) でクリップボードへ入れるので, OS のファイルマネージャとコピー・貼り付けができます.
 //! 文字の区切りを使わないので, `;` や改行を含む名前もそのまま扱えます.
 
 use std::fs;
@@ -11,7 +11,15 @@ use std::sync::{Mutex, PoisonError};
 use serde::Serialize;
 use specta::Type;
 
-/// 切り取ったパス. クリップボードには操作の種類を入れられないので, アプリの中で覚える
+/// Linux のファイルリストの形式.
+#[cfg(target_os = "linux")]
+#[path = "clipboard_linux.rs"]
+mod linux;
+
+/// クリップボードのファイルのパスと, 切り取りかどうか (形式が伝えない場合は [`None`]).
+type FileList = (Vec<String>, Option<bool>);
+
+/// 切り取ったパス. Linux 以外は, クリップボードに操作の種類を入れないので, アプリの中で覚える
 /// (同じプロセスのウィンドウで共有する).
 static CUT_FILES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
@@ -49,18 +57,20 @@ trait SystemClipboard {
     /// # Arguments
     ///
     /// * `paths` - 入れるファイルパスのリスト.
+    /// * `cut` - 切り取りの場合は `true` (伝えられる形式がある OS だけで使う).
     ///
     /// # Returns
     ///
     /// 成功した場合は [`Ok`]. 失敗した場合はエラー文字列を含む [`Err`].
-    fn set_file_list(&self, paths: &[String]) -> Result<(), String>;
+    fn set_file_list(&self, paths: &[String], cut: bool) -> Result<(), String>;
 
     /// クリップボードのファイルリストを読み取ります.
     ///
     /// # Returns
     ///
-    /// ファイルパスのリスト. ファイルリストが無い場合は空. 失敗した場合はエラー文字列を含む [`Err`].
-    fn get_file_list(&self) -> Result<Vec<String>, String>;
+    /// ファイルパスのリストと, 切り取りかどうか. ファイルリストが無い場合は空.
+    /// 失敗した場合はエラー文字列を含む [`Err`].
+    fn get_file_list(&self) -> Result<FileList, String>;
 }
 
 /// 実際の OS のクリップボード.
@@ -110,17 +120,32 @@ impl SystemClipboard for OsClipboard {
         }
     }
 
-    fn set_file_list(&self, paths: &[String]) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    fn set_file_list(&self, paths: &[String], cut: bool) -> Result<(), String> {
+        linux::set_files(paths, cut)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn get_file_list(&self) -> Result<FileList, String> {
+        Ok(linux::get_files())
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn set_file_list(&self, paths: &[String], _cut: bool) -> Result<(), String> {
         Self::with(|c| c.set().file_list(paths))?.map_err(|e| format!("Failed to copy: {}", e))
     }
 
-    fn get_file_list(&self) -> Result<Vec<String>, String> {
+    #[cfg(not(target_os = "linux"))]
+    fn get_file_list(&self) -> Result<FileList, String> {
         match Self::with(|c| c.get().file_list())? {
-            Ok(paths) => Ok(paths
-                .iter()
-                .map(|p| p.to_string_lossy().into_owned())
-                .collect()),
-            Err(arboard::Error::ContentNotAvailable) => Ok(Vec::new()),
+            Ok(paths) => Ok((
+                paths
+                    .iter()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .collect(),
+                None,
+            )),
+            Err(arboard::Error::ContentNotAvailable) => Ok((Vec::new(), None)),
             Err(e) => Err(format!("Failed to read clipboard: {}", e)),
         }
     }
@@ -145,12 +170,17 @@ fn entry_exists(path: &str) -> bool {
 ///
 /// * `clipboard` - 書き込むクリップボード.
 /// * `paths` - コピーするファイルパスのリスト.
+/// * `cut` - 切り取りの場合は `true`.
 ///
 /// # Returns
 ///
 /// 成功した場合は [`Ok`]. パスが無い場合, 存在するパスが無い場合, 書き込みに失敗した場合は,
 /// エラー文字列を含む [`Err`].
-fn copy_files_with(clipboard: &dyn SystemClipboard, paths: Vec<String>) -> Result<(), String> {
+fn copy_files_with(
+    clipboard: &dyn SystemClipboard,
+    paths: Vec<String>,
+    cut: bool,
+) -> Result<(), String> {
     if paths.is_empty() {
         return Err("No files to copy".to_string());
     }
@@ -158,7 +188,7 @@ fn copy_files_with(clipboard: &dyn SystemClipboard, paths: Vec<String>) -> Resul
     if existing.is_empty() {
         return Err("No existing files to copy".to_string());
     }
-    clipboard.set_file_list(&existing)
+    clipboard.set_file_list(&existing, cut)
 }
 
 /// クリップボードの文字列から, パスを取り出します (`M-w` でコピーしたフルパスなど).
@@ -197,10 +227,10 @@ fn paths_from_text(text: &str) -> Vec<String> {
 ///
 /// # Returns
 ///
-/// ファイルパスのリスト. クリップボードが空の場合, 存在するパスが無い場合, 読み取りに失敗した場合は,
-/// エラー文字列を含む [`Err`].
-fn read_files_with(clipboard: &dyn SystemClipboard) -> Result<Vec<String>, String> {
-    let mut paths = clipboard.get_file_list()?;
+/// ファイルパスのリストと, 切り取りかどうか. クリップボードが空の場合, 存在するパスが無い場合,
+/// 読み取りに失敗した場合は, エラー文字列を含む [`Err`].
+fn read_files_with(clipboard: &dyn SystemClipboard) -> Result<FileList, String> {
+    let (mut paths, cut) = clipboard.get_file_list()?;
     if paths.is_empty() {
         paths = paths_from_text(&clipboard.get_text()?);
     }
@@ -211,7 +241,7 @@ fn read_files_with(clipboard: &dyn SystemClipboard) -> Result<Vec<String>, Strin
     if existing.is_empty() {
         Err("No valid file paths in clipboard".to_string())
     } else {
-        Ok(existing)
+        Ok((existing, cut))
     }
 }
 
@@ -248,7 +278,7 @@ fn set_files_with(
     paths: Vec<String>,
     cut: bool,
 ) -> Result<(), String> {
-    copy_files_with(clipboard, paths.clone())?;
+    copy_files_with(clipboard, paths.clone(), cut)?;
     let mut stored = store.lock().unwrap_or_else(PoisonError::into_inner);
     *stored = if cut { paths } else { Vec::new() };
     Ok(())
@@ -256,6 +286,8 @@ fn set_files_with(
 
 /// クリップボードのファイルを読み, 切り取ったものかを判定します.
 ///
+/// クリップボードの形式が操作の種類を伝える場合は, それに従います (ほかのアプリの切り取りも移動になる).
+/// 伝えない場合は, アプリで覚えたものと比べます.
 /// クリップボードは, リンクの先の実体のパスを返すことがあるので, 実体のパスで比べます.
 /// 切り取ったものなら, 覚えておいたパスを返します (リンク先ではなく, 切り取ったリンクを移すため).
 ///
@@ -271,7 +303,10 @@ fn get_files_with(
     clipboard: &dyn SystemClipboard,
     store: &Mutex<Vec<String>>,
 ) -> Result<ClipboardFiles, String> {
-    let paths = read_files_with(clipboard)?;
+    let (paths, known) = read_files_with(clipboard)?;
+    if let Some(cut) = known {
+        return Ok(ClipboardFiles { paths, cut });
+    }
     let cut: Vec<String> = store
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
