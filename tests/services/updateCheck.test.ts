@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  CHECK_INTERVAL_MS,
   dismissUpdate,
   findUpdate,
   isNewer,
 } from "../../src/services/updateCheck";
-
-const NOW = 10 * CHECK_INTERVAL_MS;
 
 const release = (tag: string, ok = true) =>
   vi.fn().mockResolvedValue({
@@ -36,7 +33,7 @@ describe("findUpdate", () => {
   it("新しいリリースのタグとページを返す", async () => {
     const fetch = release("v0.8.0");
     vi.stubGlobal("fetch", fetch);
-    await expect(findUpdate("0.7.0", NOW)).resolves.toEqual({
+    await expect(findUpdate("0.7.0")).resolves.toEqual({
       tag: "v0.8.0",
       url: "https://github.com/sluchin/rs-filer/releases/tag/v0.8.0",
     });
@@ -46,19 +43,16 @@ describe("findUpdate", () => {
     );
   });
 
-  it("1 日のあいだは, 問い合わせ直さない", async () => {
+  it("呼ぶたびに問い合わせて, 直前に公開された版も知らせる", async () => {
+    vi.stubGlobal("fetch", release("v0.7.0"));
+    await expect(findUpdate("0.7.0")).resolves.toBeNull();
     const fetch = release("v0.8.0");
     vi.stubGlobal("fetch", fetch);
-    await findUpdate("0.7.0", NOW);
-    await expect(findUpdate("0.7.0", NOW + 1)).resolves.not.toBeNull();
-    expect(fetch).toHaveBeenCalledTimes(1);
-    await findUpdate("0.7.0", NOW + CHECK_INTERVAL_MS);
-    expect(fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it("覚えたタグが無ければ, 知らせない", async () => {
-    localStorage.setItem("update.checkedAt", String(NOW));
-    await expect(findUpdate("0.7.0", NOW)).resolves.toBeNull();
+    await expect(findUpdate("0.7.0")).resolves.not.toBeNull();
+    expect(fetch).toHaveBeenCalledWith(expect.any(String), {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store",
+    });
   });
 
   it("閉じた版は, 知らせない", async () => {
@@ -67,9 +61,8 @@ describe("findUpdate", () => {
     await expect(findUpdate("0.7.0")).resolves.toBeNull();
   });
 
-  it("問い合わせに失敗したら, 失敗を返し, 次も問い合わせる", async () => {
+  it("問い合わせに失敗したら, 失敗を返す", async () => {
     vi.stubGlobal("fetch", release("v0.8.0", false));
-    await expect(findUpdate("0.7.0", NOW)).rejects.toThrow("HTTP 403");
-    expect(localStorage.getItem("update.checkedAt")).toBeNull();
+    await expect(findUpdate("0.7.0")).rejects.toThrow("HTTP 403");
   });
 });

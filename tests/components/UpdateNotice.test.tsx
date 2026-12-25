@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   findUpdate: vi.fn(),
   dismissUpdate: vi.fn(),
   openUrl: vi.fn(),
+  CHECK_INTERVAL_MS: 3600000,
 }));
 
 vi.mock("@tauri-apps/api/app", () => ({
@@ -56,5 +57,23 @@ describe("UpdateNotice", () => {
     mocks.findUpdate.mockRejectedValue(new Error("offline"));
     await show(true);
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("起動している間は, 間隔ごとに調べ直し, 消えたら止める", async () => {
+    vi.useFakeTimers();
+    mocks.findUpdate.mockResolvedValue(null);
+    const view = render(<UpdateNotice enabled />);
+    await act(async () => {});
+    expect(screen.queryByRole("status")).toBeNull();
+
+    mocks.findUpdate.mockResolvedValue(UPDATE);
+    await act(() => vi.advanceTimersByTimeAsync(mocks.CHECK_INTERVAL_MS));
+    expect(screen.getByRole("status").textContent).toContain("v0.8.0");
+
+    view.unmount();
+    mocks.findUpdate.mockClear();
+    await act(() => vi.advanceTimersByTimeAsync(mocks.CHECK_INTERVAL_MS));
+    expect(mocks.findUpdate).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 });

@@ -4,6 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import log from "loglevel";
 import { t } from "../i18n";
 import {
+  CHECK_INTERVAL_MS,
   dismissUpdate,
   findUpdate,
   type Update,
@@ -28,11 +29,17 @@ export default function UpdateNotice({
 
   useEffect(() => {
     if (!enabled) return;
-    getVersion()
-      .then((version) => findUpdate(version))
-      .then(setUpdate)
-      // 通信できないときは, 知らせない
-      .catch((e) => log.debug("update check failed", e));
+    const check = (): void => {
+      getVersion()
+        .then((version) => findUpdate(version))
+        .then(setUpdate)
+        // 通信できないときは, 知らせない (出している知らせは残す)
+        .catch((e) => log.debug("update check failed", e));
+    };
+    check();
+    // 起動したままでも, 後から公開された版を知らせる
+    const timer = setInterval(check, CHECK_INTERVAL_MS);
+    return () => clearInterval(timer);
   }, [enabled]);
 
   if (!enabled || update === null) return null;

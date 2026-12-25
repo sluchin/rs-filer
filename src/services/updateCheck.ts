@@ -1,17 +1,15 @@
 /**
  * 新しいリリースがあるかを, GitHub に問い合わせる.
  *
- * 公開されたリリースだけが対象 (下書きと先行版は含まない). 問い合わせは 1 日 1 回までで,
- * 通信できないときは, 何もしない.
+ * 公開されたリリースだけが対象 (下書きと先行版は含まない). 起動のときと, その後は 1 時間ごとに
+ * 問い合わせる. 通信できないときは, 何もしない.
  */
 
 /** このアプリのリポジトリ. */
 export const REPOSITORY = "sluchin/rs-filer";
-/** 問い合わせの間隔 (ミリ秒). */
-export const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** 起動している間に問い合わせ直す間隔 (ミリ秒). */
+export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
-const CHECKED_AT = "update.checkedAt";
-const LATEST = "update.latest";
 const DISMISSED = "update.dismissed";
 
 /** 新しいリリース. */
@@ -43,36 +41,24 @@ export function isNewer(candidate: string, current: string): boolean {
   return at >= 0 && a[at] > b[at];
 }
 
-/** 最新のリリースのタグ. 前の問い合わせから 1 日たっていなければ, 覚えた値を返す. */
-async function latestTag(now: number): Promise<string> {
-  if (now - Number(localStorage.getItem(CHECKED_AT)) < CHECK_INTERVAL_MS) {
-    return localStorage.getItem(LATEST) ?? "";
-  }
+/** 最新のリリースのタグ. */
+async function latestTag(): Promise<string> {
   const response = await fetch(
     `https://api.github.com/repos/${REPOSITORY}/releases/latest`,
-    { headers: { Accept: "application/vnd.github+json" } },
+    { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" },
   );
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const tag = String(
-    ((await response.json()) as { tag_name?: unknown }).tag_name,
-  );
-  localStorage.setItem(CHECKED_AT, String(now));
-  localStorage.setItem(LATEST, tag);
-  return tag;
+  return String(((await response.json()) as { tag_name?: unknown }).tag_name);
 }
 
 /**
  * 知らせるべき, 新しいリリースを調べます.
  *
  * @param current - いまの版.
- * @param now - いまの時刻 (ミリ秒).
  * @returns 新しいリリース. 無いときや, 閉じた版のときは `null`.
  */
-export async function findUpdate(
-  current: string,
-  now: number = Date.now(),
-): Promise<Update | null> {
-  const tag = await latestTag(now);
+export async function findUpdate(current: string): Promise<Update | null> {
+  const tag = await latestTag();
   if (!isNewer(tag, current) || localStorage.getItem(DISMISSED) === tag) {
     return null;
   }
