@@ -18,14 +18,14 @@ describe("AppMenu", () => {
     vi.clearAllMocks();
   });
 
-  it("正常系: 「≡」を押すと, 新しいタブ, 新しいウィンドウ, 「〜について」のメニューが開くこと", async () => {
+  it("正常系: 「≡」を押すと, 新しいウィンドウ, 新しいタブ, 「〜について」のメニューが開くこと", async () => {
     const user = userEvent.setup();
     setup();
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "メニュー" }));
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["新しいタブ", "新しいウィンドウ", "rsfiler について"]);
+    ).toEqual(["新しいウィンドウ", "新しいタブ", "rsfiler について"]);
     expect(screen.getByRole("button", { name: "メニュー" })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -76,7 +76,7 @@ describe("AppMenu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("正常系: onCommand があれば, コピー, 切り取り, 貼り付けを先頭に出して実行すること", async () => {
+  it("正常系: onCommand があれば, コピー, 切り取り, 貼り付けを新しいタブの後に出して実行すること", async () => {
     const user = userEvent.setup();
     const onCommand = vi.fn();
     render(
@@ -90,11 +90,15 @@ describe("AppMenu", () => {
     const button = screen.getByRole("button", { name: "メニュー" });
     await user.click(button);
     expect(
-      screen
-        .getAllByRole("menuitem")
-        .slice(0, 3)
-        .map((item) => item.textContent),
-    ).toEqual(["コピー", "切り取り", "貼り付け"]);
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual([
+      "新しいウィンドウ",
+      "新しいタブ",
+      "コピー",
+      "切り取り",
+      "貼り付け",
+      "rsfiler について",
+    ]);
 
     await user.click(screen.getByRole("menuitem", { name: "切り取り" }));
     expect(onCommand).toHaveBeenCalledWith("cutToClipboard");

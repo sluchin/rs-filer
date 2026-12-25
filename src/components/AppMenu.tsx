@@ -22,7 +22,7 @@ interface AppMenuProps {
 /**
  * タブ列の右端に置く, 「≡」のボタンと, アプリのメニュー.
  *
- * メニューには, コピー, 切り取り, 貼り付け, 新しいタブ, 新しいウィンドウ, 「〜について」を出す.
+ * メニューには, 新しいウィンドウ, 新しいタブ, コピー, 切り取り, 貼り付け, 「〜について」を出す.
  * ボタンの下に開く (画面の右端からはみ出さないよう, メニューが位置を直す).
  * 開いているときに, もう一度ボタンを押すと閉じる.
  *
@@ -69,14 +69,14 @@ export default function AppMenu({
           y={anchor.y}
           ignoreRef={buttonRef}
           items={[
+            { label: t("New window"), onSelect: onNewWindow },
+            { label: t("New tab"), onSelect: onNewTab },
             ...(onCommand
               ? CLIPBOARD_COMMANDS.map(({ command, label }) => ({
                   label: t(label),
                   onSelect: () => onCommand(command),
                 }))
               : []),
-            { label: t("New tab"), onSelect: onNewTab },
-            { label: t("New window"), onSelect: onNewWindow },
             { label: t("About {name}", { name: APP_NAME }), onSelect: onAbout },
           ]}
           onClose={() => setAnchor(null)}
