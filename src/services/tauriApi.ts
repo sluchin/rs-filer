@@ -1,3 +1,4 @@
+import { getBundleType } from "@tauri-apps/api/app";
 import { Channel, convertFileSrc } from "@tauri-apps/api/core";
 import { commands } from "../bindings";
 import type { ClipboardFiles } from "../bindings";
@@ -365,6 +366,22 @@ export function completePath(input: string): Promise<string[]> {
  */
 export function loadKeymap(): Promise<Record<string, string | null>> {
   return commands.loadKeymap();
+}
+
+/**
+ * アプリの中で更新を入れ替えられるかを返します.
+ *
+ * @returns インストーラーやパッケージから入れたアプリなら `true`. 実行ファイルだけなら `false`.
+ */
+export async function canInstallUpdate(): Promise<boolean> {
+  return Boolean(await getBundleType());
+}
+
+/**
+ * 新しいリリースをダウンロードします. 入れ替えは, アプリが終わるときにバックエンドが行います.
+ */
+export async function downloadUpdate(): Promise<void> {
+  await commands.downloadUpdate();
 }
 
 /**

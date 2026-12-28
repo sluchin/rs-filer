@@ -48,6 +48,7 @@ const COMMANDS: &[&str] = &[
     "save_recent_files",
     "load_operation_log",
     "save_operation_log",
+    "download_update",
 ];
 
 fn main() {

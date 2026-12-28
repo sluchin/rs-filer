@@ -54,6 +54,7 @@
     "allow-load-recent-files",
     "allow-save-recent-files",
     "allow-load-operation-log",
-    "allow-save-operation-log"
+    "allow-save-operation-log",
+    "allow-download-update"
   ]
 }

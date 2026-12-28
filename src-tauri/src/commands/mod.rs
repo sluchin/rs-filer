@@ -43,6 +43,8 @@ pub mod preview;
 pub mod recent;
 /// コピー・移動・削除を, 進捗の通知と中断に対応して実行するコマンド.
 pub mod transfer;
+/// 新しいリリースをダウンロードするコマンド.
+pub mod updater;
 /// 新しいウィンドウを開くコマンド.
 pub mod window;
 

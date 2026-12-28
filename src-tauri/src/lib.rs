@@ -11,6 +11,8 @@ pub mod locale;
 pub mod logging;
 /// ネイティブのメニューバーを作るモジュール (macOS のみ).
 pub mod menu;
+/// ダウンロードした更新を, アプリが終わるときまで持つモジュール.
+pub mod updater;
 /// ウィンドウの大きさ・位置・最大化の状態を保存して復元するモジュール.
 pub mod window_state;
 
@@ -67,7 +69,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::recent::load_recent_files,
             commands::recent::save_recent_files,
             commands::oplog::load_operation_log,
-            commands::oplog::save_operation_log
+            commands::oplog::save_operation_log,
+            commands::updater::download_update::<tauri::Wry>
         ])
 }
 
@@ -88,6 +91,8 @@ pub fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
 #[cfg(not(tarpaulin_include))]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    use tauri::Manager;
+
     // Wayland では, ウィンドウの位置を扱えない. 位置を記憶できるよう, XWayland (X11) で動かす.
     // GTK の初期化の前 (スレッドを作る前) に設定する.
     #[cfg(target_os = "linux")]
@@ -103,6 +108,8 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_drag::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::PendingUpdate::default())
         .manage(commands::window::WindowCounter::default())
         .manage(commands::TransferState::default())
         .manage(commands::StatsState::default())
@@ -128,6 +135,10 @@ pub fn run() {
                 if let Some(window) = window_state::main_window(app) {
                     window_state::save(&window);
                 }
+            }
+            // 全てのウィンドウが閉じた後に入れ替える. Windows では, ここでプロセスが終わる.
+            if let tauri::RunEvent::Exit = event {
+                app.state::<updater::PendingUpdate>().install();
             }
         });
 }

@@ -26,6 +26,15 @@
       "devCsp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost blob: data:; connect-src 'self' ws://localhost:* ipc: http://ipc.localhost https://api.github.com"
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk0OTlBNEIyNjhCNTRENEUKUldST1RiVm9zcVNabEg2SmsvOUU5WE1oQXdTd0VlUEx5T1pKN2ZlTWtlRDJLazBZaWV2TmpLNmcK",
+      "endpoints": [
+        "https://github.com/sluchin/rs-filer/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

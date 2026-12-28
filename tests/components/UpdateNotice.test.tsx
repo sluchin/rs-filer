@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   findUpdate: vi.fn(),
   dismissUpdate: vi.fn(),
   openUrl: vi.fn(),
+  canInstallUpdate: vi.fn(),
+  downloadUpdate: vi.fn(),
   CHECK_INTERVAL_MS: 3600000,
 }));
 
@@ -13,6 +15,7 @@ vi.mock("@tauri-apps/api/app", () => ({
 }));
 vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
 vi.mock("../../src/services/updateCheck", () => mocks);
+vi.mock("../../src/services/tauriApi", () => mocks);
 
 import UpdateNotice from "../../src/components/UpdateNotice";
 
@@ -23,6 +26,8 @@ describe("UpdateNotice", () => {
     vi.clearAllMocks();
     mocks.findUpdate.mockResolvedValue(UPDATE);
     mocks.openUrl.mockResolvedValue(undefined);
+    mocks.canInstallUpdate.mockResolvedValue(true);
+    mocks.downloadUpdate.mockResolvedValue(undefined);
   });
 
   const show = async (enabled: boolean): Promise<void> => {
@@ -45,6 +50,56 @@ describe("UpdateNotice", () => {
     fireEvent.click(screen.getByText("閉じる"));
     expect(mocks.dismissUpdate).toHaveBeenCalledWith("v0.8.0");
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("更新をダウンロードし, 終了のときに入れ替えると知らせる", async () => {
+    vi.useFakeTimers();
+    await show(true);
+    fireEvent.click(screen.getByText("更新する"));
+    expect(
+      screen.getByText<HTMLButtonElement>("ダウンロード中...").disabled,
+    ).toBe(true);
+    await act(async () => {});
+    expect(screen.getByRole("status").textContent).toContain(
+      "終了するときに入れ替えます",
+    );
+    expect(screen.queryByText("更新する")).toBeNull();
+
+    // 知らせを閉じても, この版を「知らせない」にはしない. 調べ直しても, また出さない
+    fireEvent.click(screen.getByText("閉じる"));
+    expect(mocks.dismissUpdate).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(mocks.CHECK_INTERVAL_MS));
+    expect(screen.queryByRole("status")).toBeNull();
+
+    // もっと新しい版が出たら, 知らせて, 始めからダウンロードできる
+    mocks.findUpdate.mockResolvedValue({ ...UPDATE, tag: "v0.9.0" });
+    await act(() => vi.advanceTimersByTimeAsync(mocks.CHECK_INTERVAL_MS));
+    expect(screen.getByRole("status").textContent).toContain("v0.9.0");
+    expect(screen.getByText("更新する")).not.toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("ダウンロードできなければ知らせ, もう一度押せる", async () => {
+    mocks.downloadUpdate.mockRejectedValue(new Error("bad signature"));
+    await show(true);
+    fireEvent.click(screen.getByText("更新する"));
+    await act(async () => {});
+    expect(screen.getByRole("status").textContent).toContain(
+      "ダウンロードできませんでした",
+    );
+    fireEvent.click(screen.getByText("更新する"));
+    await act(async () => {});
+    expect(mocks.downloadUpdate).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByText("閉じる"));
+    expect(mocks.dismissUpdate).toHaveBeenCalledWith("v0.8.0");
+  });
+
+  it("入れ替えられないアプリでは, リリースのページだけを出す", async () => {
+    mocks.canInstallUpdate.mockRejectedValue(new Error("unknown"));
+    await show(true);
+    expect(screen.queryByText("更新する")).toBeNull();
+    expect(screen.getByText("リリースページを開く")).not.toBeNull();
   });
 
   it("無効なら, 調べない", async () => {

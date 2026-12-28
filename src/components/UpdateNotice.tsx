@@ -9,6 +9,10 @@ import {
   findUpdate,
   type Update,
 } from "../services/updateCheck";
+import { canInstallUpdate, downloadUpdate } from "../services/tauriApi";
+
+/** ダウンロードの状態. */
+type Phase = "idle" | "downloading" | "ready" | "failed";
 
 /** {@link UpdateNotice} の引数. */
 export interface UpdateNoticeProps {
@@ -26,6 +30,11 @@ export default function UpdateNotice({
   enabled,
 }: UpdateNoticeProps): ReactElement | null {
   const [update, setUpdate] = useState<Update | null>(null);
+  const [installable, setInstallable] = useState(false);
+  // ダウンロードを始めた版と, その状態. もっと新しい版が出たら, 始めからになる.
+  const [progress, setProgress] = useState<{ tag: string; phase: Phase }>();
+  // 閉じた知らせの版. 調べ直しても, また出さない.
+  const [closed, setClosed] = useState<string | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -37,17 +46,48 @@ export default function UpdateNotice({
         .catch((e) => log.debug("update check failed", e));
     };
     check();
+    canInstallUpdate()
+      .then(setInstallable)
+      .catch((e) => log.debug("bundle type failed", e));
     // 起動したままでも, 後から公開された版を知らせる
     const timer = setInterval(check, CHECK_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [enabled]);
 
-  if (!enabled || update === null) return null;
+  if (!enabled || update === null || update.tag === closed) return null;
+  const { tag } = update;
+  const phase = progress?.tag === tag ? progress.phase : "idle";
+
+  const download = (): void => {
+    setProgress({ tag, phase: "downloading" });
+    downloadUpdate()
+      .then(() => setProgress({ tag, phase: "ready" }))
+      .catch((e) => {
+        log.error("update download failed", e);
+        setProgress({ tag, phase: "failed" });
+      });
+  };
+
   return (
     <div role="status" className="update-notice">
       <span>
-        {t("Version {version} is available", { version: update.tag })}
+        {phase === "ready"
+          ? t("Version {version} will be installed when you quit", {
+              version: tag,
+            })
+          : phase === "failed"
+            ? t("Could not download version {version}", { version: tag })
+            : t("Version {version} is available", { version: tag })}
       </span>
+      {installable && phase !== "ready" && (
+        <button
+          type="button"
+          disabled={phase === "downloading"}
+          onClick={download}
+        >
+          {phase === "downloading" ? t("Downloading...") : t("Update")}
+        </button>
+      )}
       <button
         type="button"
         onClick={() =>
@@ -59,8 +99,9 @@ export default function UpdateNotice({
       <button
         type="button"
         onClick={() => {
-          dismissUpdate(update.tag);
-          setUpdate(null);
+          // ダウンロードを始めた後は, 知らせだけを消す (入れ替えに失敗したら, 次の起動でまた知らせる)
+          if (phase === "idle" || phase === "failed") dismissUpdate(tag);
+          setClosed(tag);
         }}
       >
         {t("Close")}

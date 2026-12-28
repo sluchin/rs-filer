@@ -537,6 +537,19 @@ export const commands = {
 	 *  成功した場合は [`Ok(())`], 失敗した場合はエラー文字列を含む [`Err`].
 	 */
 	saveOperationLog: (entries: LogRecord[]) => __TAURI_INVOKE<null>("save_operation_log", { entries }),
+	/**
+	 *  新しいリリースをダウンロードして, 署名を確かめます. 入れ替えは, アプリが終わるときに行います.
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `app` - アプリケーションのハンドル.
+	 *  * `pending` - 入れ替えを待つ更新.
+	 * 
+	 *  # Returns
+	 * 
+	 *  更新が見つからないとき, ダウンロードできないとき, 署名が合わないときは, その理由.
+	 */
+	downloadUpdate: () => __TAURI_INVOKE<null>("download_update"),
 };
 
 /* Types */

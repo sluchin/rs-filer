@@ -23,8 +23,20 @@ jobs:
             target: x86_64-unknown-linux-gnu
 
     runs-on: ${{ matrix.os }}
+    # 署名の鍵は Environment の release に置く. 手動実行では鍵を使わず, 署名もしない.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     steps:
       - uses: actions/checkout@v7
+
+      # 公開鍵か秘密鍵が無いと, 更新を受け取れないアプリを配ることになるので, 始めに止める
+      - name: Check the updater keys
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          node -e 'if (!require("./src-tauri/tauri.conf.json").plugins.updater.pubkey) { console.error("plugins.updater.pubkey is empty"); process.exit(1) }'
+          [ "$HAS_KEY" = true ] || { echo "TAURI_SIGNING_PRIVATE_KEY is not set"; exit 1; }
 
       # 1. Node.jsのセットアップ
       - name: Setup Node.js
@@ -57,16 +69,19 @@ jobs:
 
       # 6. Tauriアプリのビルド (deb / rpm / AppImage / msi / nsis / dmg)
       #    タグ実行時は GitHub Releases のドラフトへアップロードする. 手動実行時はアップロードしない.
-      - uses: tauri-apps/tauri-action@v1
+      #    署名の鍵を渡すので, 版はコミットで固定する.
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: 'rsfiler ${{ github.ref_name }}'
           releaseDraft: true
           prerelease: false
-          args: --target ${{ matrix.target }}
+          args: --target ${{ matrix.target }} ${{ github.ref_type == 'tag' && '--config src-tauri/tauri.release.conf.json' || '' }}
 
       # 7. Windows: インストーラとは別に, exe 単体のポータブル版 zip を作る
       - name: Create Windows portable zip

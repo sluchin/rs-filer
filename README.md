@@ -24,6 +24,21 @@ GitHub の [Releases](../../releases) から、お使いの OS 向けのパッ�
 
 詳しい手順や、ソースからのビルド方法は [install.md](https://github.com/sluchin/rs-filer/blob/main/docs/install.md) を参照してください。
 
+### 更新
+
+新しいリリースがあると、画面の上に知らせが出ます。「更新する」を押すと、アプリがダウンロードして署名を確かめ、すべてのウィンドウを閉じて終了するときに入れ替えます。
+
+| 入れ方 | 入れ替えの動き |
+| :--- | :--- |
+| `.deb`、`.rpm` | 管理者のパスワードを聞く |
+| `.AppImage`、macOS | ファイルを置き換える |
+| Windows の `.exe`、`.msi` | インストーラーが動く |
+
+- 入れ替えに失敗したときは、理由をログに残し、次の起動でまた知らせます。
+- Windows のポータブル版には「更新する」が出ません。「リリースページを開く」から、新しいファイルをダウンロードします。
+- 0.17.0 以前の版には「更新する」がありません。新しい版を一度だけ手で入れます。
+- 知らせを出さないようにするには、設定ファイル `config.json` の `check_for_updates` を `false` にします。
+
 ## クイックスタート (開発)
 
 詳細な環境構築手順や設計方針については [setup.md](https://github.com/sluchin/rs-filer/blob/main/docs/setup.md) を参照してください。ロードマップや今後の予定については [TODO.md](https://github.com/sluchin/rs-filer/blob/main/TODO.md) を参照してください。
