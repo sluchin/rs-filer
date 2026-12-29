@@ -718,7 +718,11 @@ export default function App(): ReactElement {
       data-theme={settings.config.theme}
       data-font-size={settings.config.font_size}
     >
-      <Toolbar disabled={!keysEnabled} onCommand={runCommand} />
+      <Toolbar
+        disabled={!keysEnabled}
+        onCommand={runCommand}
+        onCheckForUpdates={() => setUpdateCheckRequest((n) => n + 1)}
+      />
       <TabBar
         tabs={tabs.tabs}
         onSelect={tabs.selectTab}

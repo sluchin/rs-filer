@@ -3715,6 +3715,13 @@ describe("App (「〜について」)", () => {
     await user.click(screen.getByRole("menuitem", { name: "更新を確認" }));
   });
 
+  it("正常系: ツールバーの「更新を確認」でも, 今すぐ調べ直す頼みを増やすこと", async () => {
+    mockHome();
+    const user = await renderLoaded();
+    await clickToolbar(user, "更新を確認");
+    await clickToolbar(user, "更新を確認");
+  });
+
   it("正常系: ダイアログを開いているあいだは, 一覧のキー操作を受け付けないこと", async () => {
     mockHome();
     const user = await renderLoaded();
