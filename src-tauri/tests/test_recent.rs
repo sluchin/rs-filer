@@ -2,8 +2,8 @@
 
 use rsfiler::commands::config::{load_config_from, save_config_to};
 use rsfiler::commands::{
-    load_recent_files_from, load_recent_files_with_limit, recent_files_path, retain_existing_files,
-    save_recent_files_to, AppConfig, DEFAULT_RECENT_FILES_LIMIT,
+    find_missing_files, load_recent_files_from, load_recent_files_with_limit, missing_files,
+    recent_files_path, save_recent_files_to, AppConfig, DEFAULT_RECENT_FILES_LIMIT,
 };
 use std::fs;
 use std::path::Path;
@@ -31,19 +31,19 @@ fn test_recent_files_path_success() {
 }
 
 #[test]
-fn test_retain_existing_files_drops_missing_and_directories_and_caps() {
+fn test_missing_files_returns_missing_and_directories() {
     let dir = tempdir().unwrap();
     let a = make_file(dir.path(), "a");
-    let b = make_file(dir.path(), "b");
-    let c = make_file(dir.path(), "c");
     let missing = dir.path().join("none").to_string_lossy().into_owned();
     let sub = dir.path().to_string_lossy().into_owned();
+    let paths = vec![a.clone(), missing.clone(), sub.clone()];
 
-    let kept = retain_existing_files(vec![a.clone(), missing, b.clone(), sub, c.clone()], 2);
-
-    assert_eq!(kept, vec![b, c]);
-    // 0 は 1 として扱う.
-    assert_eq!(retain_existing_files(vec![a.clone()], 0), vec![a]);
+    assert_eq!(missing_files(&paths), vec![missing.clone(), sub.clone()]);
+    assert_eq!(
+        tauri::async_runtime::block_on(find_missing_files(paths)).unwrap(),
+        vec![missing, sub]
+    );
+    assert!(missing_files(&[a]).is_empty());
 }
 
 #[test]

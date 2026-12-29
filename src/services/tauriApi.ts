@@ -447,8 +447,8 @@ export async function saveLastPaths(paths: LastPaths): Promise<void> {
 }
 
 /**
- * 左右のペインのディレクトリの移動履歴を読み込みます. 今は無いディレクトリは除かれ, 設定の件数の上限
- * (`history_limit`) までになっています.
+ * 左右のペインのディレクトリの移動履歴を読み込みます. 設定の件数の上限 (`history_limit`) までになっています.
+ * 起動を遅くしないため, 今は無いディレクトリも含みます ({@link findMissingDirectories} で調べる).
  *
  * @returns 左右のペインの履歴 (古い順). 保存されていない場合は空.
  */
@@ -467,8 +467,18 @@ export async function saveHistory(history: PaneHistory): Promise<void> {
 }
 
 /**
- * 最近開いたファイルの一覧を読み込みます. 今は無いファイルは除かれ, 設定の件数の上限
- * (`recent_files_limit`) までになっています.
+ * ディレクトリのうち, 今は無いものを調べます. ネットワークのドライブなどは時間がかかることがあります.
+ *
+ * @param paths - 調べるディレクトリの絶対パス.
+ * @returns 無いディレクトリのパス (渡した順).
+ */
+export function findMissingDirectories(paths: string[]): Promise<string[]> {
+  return commands.findMissingDirectories(paths);
+}
+
+/**
+ * 最近開いたファイルの一覧を読み込みます. 設定の件数の上限 (`recent_files_limit`) までになっています.
+ * 起動を遅くしないため, 今は無いファイルも含みます ({@link findMissingFiles} で調べる).
  *
  * @returns 最近開いたファイル (古い順). 保存されていない場合は空.
  */
@@ -484,6 +494,16 @@ export function loadRecentFiles(): Promise<string[]> {
  */
 export async function saveRecentFiles(paths: string[]): Promise<void> {
   await commands.saveRecentFiles(paths);
+}
+
+/**
+ * ファイルのうち, 今は無いものを調べます. ネットワークのドライブなどは時間がかかることがあります.
+ *
+ * @param paths - 調べるファイルの絶対パス.
+ * @returns 無いファイルのパス (渡した順).
+ */
+export function findMissingFiles(paths: string[]): Promise<string[]> {
+  return commands.findMissingFiles(paths);
 }
 
 /**

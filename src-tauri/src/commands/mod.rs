@@ -64,8 +64,8 @@ pub use fs::{
     search_contents, search_directory, DiskSpace, FileEntry, SearchResult,
 };
 pub use history::{
-    history_path, load_history_from, retain_existing, save_history_to, PaneHistory,
-    DEFAULT_HISTORY_LIMIT,
+    find_missing_directories, history_path, keep_latest, load_history_from, missing_directories,
+    save_history_to, PaneHistory, DEFAULT_HISTORY_LIMIT,
 };
 #[cfg(not(tarpaulin_include))]
 pub use history::{load_history, save_history};
@@ -82,12 +82,12 @@ pub use oplog::{
 };
 pub use ops::{create_directory, create_file, rename_item};
 pub use preview::{read_preview, Preview, PreviewKind};
+pub use recent::{
+    find_missing_files, load_recent_files_from, load_recent_files_with_limit, missing_files,
+    recent_files_path, save_recent_files_to, DEFAULT_RECENT_FILES_LIMIT,
+};
 #[cfg(not(tarpaulin_include))]
 pub use recent::{load_recent_files, save_recent_files};
-pub use recent::{
-    load_recent_files_from, load_recent_files_with_limit, recent_files_path, retain_existing_files,
-    save_recent_files_to, DEFAULT_RECENT_FILES_LIMIT,
-};
 pub use transfer::{
     cancel_transfer, check_conflicts, check_nested_conflicts, check_stale_overwrites,
     find_conflicts, find_nested_conflicts, find_stale_overwrites, run_transfer, transfer,

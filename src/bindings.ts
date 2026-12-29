@@ -475,8 +475,7 @@ export const commands = {
 	 */
 	copyTextToClipboard: (text: string) => __TAURI_INVOKE<null>("copy_text_to_clipboard", { text }),
 	/**
-	 *  ユーザーの設定から履歴を読み込みます. 今は無いディレクトリは除き, `config.json` の
-	 *  `history_limit` の件数までにします.
+	 *  ユーザーの設定から履歴を読み込みます. `config.json` の `history_limit` の件数までにします.
 	 * 
 	 *  # Returns
 	 * 
@@ -498,6 +497,21 @@ export const commands = {
 	 */
 	saveHistory: (history: PaneHistory_Deserialize) => __TAURI_INVOKE<null>("save_history", { history }),
 	/**
+	 *  履歴のディレクトリのうち, 今は無いものを返します.
+	 * 
+	 *  ネットワークのドライブなどは確かめるのに時間がかかるので, 履歴の読み込みとは別に, 起動したあとで調べます.
+	 *  調べる間 (ディスク I/O) は, ブロッキング用のスレッドで実行し, IPC を処理するスレッドを塞ぎません.
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `paths` - 調べるディレクトリの絶対パス.
+	 * 
+	 *  # Returns
+	 * 
+	 *  無いディレクトリのパス (渡した順).
+	 */
+	findMissingDirectories: (paths: string[]) => __TAURI_INVOKE<string[]>("find_missing_directories", { paths }),
+	/**
 	 *  ユーザーの設定から, 最近開いたファイルの一覧を読み込みます.
 	 * 
 	 *  # Returns
@@ -517,6 +531,21 @@ export const commands = {
 	 *  成功した場合は [`Ok(())`], 失敗した場合はエラー文字列を含む [`Err`].
 	 */
 	saveRecentFiles: (paths: string[]) => __TAURI_INVOKE<null>("save_recent_files", { paths }),
+	/**
+	 *  最近開いたファイルのうち, 今は無いものを返します.
+	 * 
+	 *  ネットワークのドライブなどは確かめるのに時間がかかるので, 一覧の読み込みとは別に, 起動したあとで調べます.
+	 *  調べる間 (ディスク I/O) は, ブロッキング用のスレッドで実行し, IPC を処理するスレッドを塞ぎません.
+	 * 
+	 *  # Arguments
+	 * 
+	 *  * `paths` - 調べるファイルの絶対パス.
+	 * 
+	 *  # Returns
+	 * 
+	 *  無いファイルのパス (渡した順).
+	 */
+	findMissingFiles: (paths: string[]) => __TAURI_INVOKE<string[]>("find_missing_files", { paths }),
 	/**
 	 *  ユーザーの設定から, 操作ログを読み込みます. 30 日より古いものは除きます.
 	 * 

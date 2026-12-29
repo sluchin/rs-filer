@@ -4,6 +4,7 @@ import { useFileList } from "@/features/explorer/hooks/useFileList";
 import type { FileEntry } from "@/features/explorer/types";
 import { DEFAULT_CONFIG } from "@/features/settings/types";
 import {
+  findMissingDirectories,
   getHomeDir,
   loadConfig,
   loadHistory,
@@ -15,6 +16,7 @@ import {
 } from "@/services/tauriApi";
 
 vi.mock("@/services/tauriApi", () => ({
+  findMissingDirectories: vi.fn(),
   getHomeDir: vi.fn(),
   loadConfig: vi.fn(),
   loadHistory: vi.fn(),
@@ -50,6 +52,7 @@ describe("useFileList 競合状態（Race Condition）の防止", () => {
       },
     });
     vi.mocked(loadHistory).mockResolvedValue({ left: [], right: [] });
+    vi.mocked(findMissingDirectories).mockResolvedValue([]);
     vi.mocked(getHomeDir).mockResolvedValue("/home");
     vi.mocked(saveLastPaths).mockResolvedValue();
     vi.mocked(saveHistory).mockResolvedValue();
@@ -182,6 +185,7 @@ describe("useFileList 再帰検索", () => {
       },
     });
     vi.mocked(loadHistory).mockResolvedValue({ left: [], right: [] });
+    vi.mocked(findMissingDirectories).mockResolvedValue([]);
     vi.mocked(getHomeDir).mockResolvedValue("/home");
     vi.mocked(saveLastPaths).mockResolvedValue();
     vi.mocked(saveHistory).mockResolvedValue();
@@ -384,5 +388,119 @@ describe("useFileList 再帰検索", () => {
 
     expect(result.current.error).toBeNull();
     expect(onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("useFileList 起動後の, 無いディレクトリの確認", () => {
+  const onError = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(loadConfig).mockResolvedValue({
+      ...DEFAULT_CONFIG,
+      last_paths: {
+        left: "/initial",
+        right: "/initial",
+        tabs: null,
+        active_tab: null,
+      },
+    });
+    vi.mocked(loadHistory).mockResolvedValue({
+      left: ["/old", "/a"],
+      right: ["/old"],
+    });
+    vi.mocked(findMissingDirectories).mockResolvedValue([]);
+    vi.mocked(getHomeDir).mockResolvedValue("/home");
+    vi.mocked(saveLastPaths).mockResolvedValue();
+    vi.mocked(saveHistory).mockResolvedValue();
+    vi.mocked(readDirectory).mockResolvedValue([makeEntry("file1.txt")]);
+  });
+
+  /** 初期化 (ディレクトリを開くまで) が終わったフックを作る. */
+  async function setup() {
+    const hook = renderHook(() => useFileList(onError));
+    await waitFor(() => {
+      expect(hook.result.current.leftPane.allFiles).toHaveLength(1);
+      expect(hook.result.current.rightPane.allFiles).toHaveLength(1);
+    });
+    return hook;
+  }
+
+  it("正常系: 存在を確かめずに履歴を戻し, 開いたあとで, 無いディレクトリを外して保存すること (現在地は残す)", async () => {
+    let resolveMissing: (paths: string[]) => void = () => {};
+    vi.mocked(findMissingDirectories).mockReturnValue(
+      new Promise((resolve) => {
+        resolveMissing = resolve;
+      }),
+    );
+    const { result } = await setup();
+    expect(result.current.leftPane.history).toEqual(["/old", "/a", "/initial"]);
+    expect(findMissingDirectories).toHaveBeenCalledWith(["/old", "/a"]);
+
+    await act(async () => resolveMissing(["/old", "/initial"]));
+
+    expect(result.current.leftPane.history).toEqual(["/a", "/initial"]);
+    expect(result.current.leftPane.historyIndex).toBe(1);
+    expect(result.current.rightPane.history).toEqual(["/initial"]);
+    await waitFor(() =>
+      expect(saveHistory).toHaveBeenLastCalledWith({
+        left: ["/a", "/initial"],
+        right: ["/initial"],
+      }),
+    );
+  });
+
+  it("異常系: 確認に失敗したら, 履歴をそのまま使うこと", async () => {
+    vi.mocked(findMissingDirectories).mockRejectedValue("failed");
+    const { result } = await setup();
+    await waitFor(() => expect(findMissingDirectories).toHaveBeenCalled());
+
+    expect(result.current.leftPane.history).toEqual(["/old", "/a", "/initial"]);
+  });
+
+  it("正常系: 読み込む間に履歴が変わったら, 現在地をパスで探し直すこと", async () => {
+    let resolveMissing: (paths: string[]) => void = () => {};
+    vi.mocked(findMissingDirectories).mockReturnValue(
+      new Promise((resolve) => {
+        resolveMissing = resolve;
+      }),
+    );
+    const { result } = await setup();
+    let resolveRead: (entries: FileEntry[]) => void = () => {};
+    vi.mocked(readDirectory).mockReturnValue(
+      new Promise((resolve) => {
+        resolveRead = resolve;
+      }),
+    );
+
+    // 戻る (1 つ前の /a へ) の途中で, /old が外される.
+    let load: Promise<void> = Promise.resolve();
+    act(() => {
+      load = result.current.loadDirectory("left", "/a", { historyIndex: 1 });
+    });
+    await act(async () => resolveMissing(["/old"]));
+    await act(async () => {
+      resolveRead([makeEntry("x.txt", "/a")]);
+      await load;
+    });
+
+    expect(result.current.leftPane.history).toEqual(["/a", "/initial"]);
+    expect(result.current.leftPane.historyIndex).toBe(0);
+  });
+
+  it("境界: 選んだディレクトリが履歴から消えていたら, 末尾に足すこと", async () => {
+    const { result } = await setup();
+
+    await act(async () => {
+      await result.current.loadDirectory("left", "/z", { historyIndex: 0 });
+    });
+
+    expect(result.current.leftPane.history).toEqual([
+      "/old",
+      "/a",
+      "/initial",
+      "/z",
+    ]);
+    expect(result.current.leftPane.historyIndex).toBe(3);
   });
 });

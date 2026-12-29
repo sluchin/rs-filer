@@ -4,6 +4,7 @@
 //! (`<設定ディレクトリ>/rsfiler/recent_files.json`) に保存します.
 
 use super::config::write_atomic;
+use super::history::keep_latest;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -26,29 +27,49 @@ pub fn recent_files_path(config_dir: &Path) -> PathBuf {
     config_dir.join("rsfiler").join(RECENT_FILES_FILE)
 }
 
-/// 一覧から, 今は無いファイルを除き, 新しい方から上限の件数までを残します.
+/// パスのうち, 今はファイルとして無いものを返します.
 ///
 /// # Arguments
 ///
-/// * `paths` - 最近開いたファイル (古い順).
-/// * `limit` - 件数の上限. 0 の場合は 1 として扱う.
+/// * `paths` - 調べるパス.
 ///
 /// # Returns
 ///
-/// 残した一覧 (古い順).
-pub fn retain_existing_files(paths: Vec<String>, limit: usize) -> Vec<String> {
-    let mut kept: Vec<String> = paths
-        .into_iter()
-        .filter(|p| Path::new(p).is_file())
-        .collect();
-    let limit = limit.max(1);
-    if kept.len() > limit {
-        kept.drain(..kept.len() - limit);
-    }
-    kept
+/// 無いファイルのパス (渡した順).
+pub fn missing_files(paths: &[String]) -> Vec<String> {
+    paths
+        .iter()
+        .filter(|p| !Path::new(p).is_file())
+        .cloned()
+        .collect()
 }
 
-/// 設定ディレクトリから, 最近開いたファイルの一覧を読み込みます. 今は無いファイルは除き, 上限の件数までにします.
+/// 最近開いたファイルのうち, 今は無いものを返します.
+///
+/// ネットワークのドライブなどは確かめるのに時間がかかるので, 一覧の読み込みとは別に, 起動したあとで調べます.
+/// 調べる間 (ディスク I/O) は, ブロッキング用のスレッドで実行し, IPC を処理するスレッドを塞ぎません.
+///
+/// # Arguments
+///
+/// * `paths` - 調べるファイルの絶対パス.
+///
+/// # Returns
+///
+/// 無いファイルのパス (渡した順).
+#[tauri::command]
+#[specta::specta]
+pub async fn find_missing_files(paths: Vec<String>) -> Result<Vec<String>, String> {
+    let missing = tauri::async_runtime::spawn_blocking(move || missing_files(&paths))
+        .await
+        .map_err(|e| e.to_string())?;
+    for path in &missing {
+        log::info!("Removing a missing file from the recent files: {}", path);
+    }
+    Ok(missing)
+}
+
+/// 設定ディレクトリから, 最近開いたファイルの一覧を読み込みます. 上限の件数までにします.
+/// 起動を遅くしないため, ファイルが今もあるかは確かめません ([`find_missing_files`] で調べる).
 ///
 /// # Arguments
 ///
@@ -74,7 +95,7 @@ pub fn load_recent_files_from(
     };
     let paths: Vec<String> =
         serde_json::from_str(&text).map_err(|e| format!("Invalid {}: {}", path.display(), e))?;
-    Ok(retain_existing_files(paths, limit))
+    Ok(keep_latest(paths, limit))
 }
 
 /// 設定ディレクトリへ, 最近開いたファイルの一覧を書き込みます. 親ディレクトリが無ければ作成します.

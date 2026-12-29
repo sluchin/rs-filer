@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import loglevel from "loglevel";
 import {
+  findMissingDirectories,
   getHomeDir,
   loadConfig,
   loadHistory,
@@ -18,7 +19,7 @@ import {
   uniqueNativePaths,
 } from "../../../utils/path";
 import { deriveFiles } from "../view";
-import { pushHistory } from "../history";
+import { pushHistory, removeHistoryPaths } from "../history";
 
 /** この機能のロガー. */
 const log = loglevel.getLogger("explorer");
@@ -198,8 +199,15 @@ export function useFileList(onError: (message: string) => void) {
           const files = deriveFiles(result, { ...prev, filter });
           const existing = new Set(result.map((f) => f.path));
           let { history, historyIndex } = prev;
-          if (options.historyIndex !== undefined) {
-            historyIndex = options.historyIndex;
+          // 読み込む間に, 履歴が変わることがある (無いディレクトリを外したときなど). 位置は, パスで確かめる.
+          const at =
+            options.historyIndex === undefined
+              ? -1
+              : history[options.historyIndex] === targetPath
+                ? options.historyIndex
+                : history.indexOf(targetPath);
+          if (at >= 0) {
+            historyIndex = at;
           } else {
             ({ history, historyIndex } = pushHistory(
               { history, historyIndex },
@@ -381,12 +389,14 @@ export function useFileList(onError: (message: string) => void) {
         log.warn("Failed to load the last directory:", e);
       }
       // 前回の履歴を戻してから, ディレクトリを開く. 開いたディレクトリは, 履歴の末尾へ移る.
+      let restoredPaths: string[] = [];
       try {
         const loaded = await loadHistory();
         (["left", "right"] as const).forEach((pane) => {
           // 片方のペインの履歴が無いファイルでも, そのペインは空の履歴から始める.
           // 以前の版で保存した, 区切りが混ざったパスも, そろえて重複を除く
           const history = uniqueNativePaths(loaded[pane] ?? []);
+          restoredPaths = [...restoredPaths, ...history];
           updatePane(pane, (prev) => ({
             ...prev,
             history,
@@ -414,6 +424,22 @@ export function useFileList(onError: (message: string) => void) {
       };
       await Promise.all([openPane("left"), openPane("right")]);
       restored.current = true;
+      // 今もあるかは, 起動を遅くしないよう, 開いたあとで調べる. 無いディレクトリは, 履歴から外す.
+      try {
+        const missing = new Set(
+          await findMissingDirectories([...new Set(restoredPaths)]),
+        );
+        if (missing.size > 0) {
+          (["left", "right"] as const).forEach((pane) =>
+            updatePane(pane, (prev) => ({
+              ...prev,
+              ...removeHistoryPaths(prev, missing),
+            })),
+          );
+        }
+      } catch (e) {
+        log.warn("Failed to check the navigation history:", e);
+      }
     };
     init();
   }, [tryLoadDirectory, loadDirectory, updatePane]);

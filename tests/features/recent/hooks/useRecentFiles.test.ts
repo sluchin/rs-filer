@@ -1,21 +1,28 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useRecentFiles } from "@/features/recent/hooks/useRecentFiles";
-import { loadRecentFiles, saveRecentFiles } from "@/services/tauriApi";
+import {
+  findMissingFiles,
+  loadRecentFiles,
+  saveRecentFiles,
+} from "@/services/tauriApi";
 
 vi.mock("@/services/tauriApi", () => ({
+  findMissingFiles: vi.fn(),
   loadRecentFiles: vi.fn(),
   saveRecentFiles: vi.fn(),
 }));
 
 const mockedLoad = vi.mocked(loadRecentFiles);
 const mockedSave = vi.mocked(saveRecentFiles);
+const mockedMissing = vi.mocked(findMissingFiles);
 
 describe("useRecentFiles", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockedLoad.mockResolvedValue([]);
     mockedSave.mockResolvedValue(undefined);
+    mockedMissing.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -139,6 +146,42 @@ describe("useRecentFiles", () => {
     const { unmount } = renderHook(() => useRecentFiles());
     unmount();
     await act(async () => resolve([]));
+
+    expect(mockedSave).not.toHaveBeenCalled();
+  });
+
+  it("正常系: 読み込んだあとで, 無いファイルを一覧から外して保存すること", async () => {
+    mockedLoad.mockResolvedValue(["/a", "/gone", "/b"]);
+    mockedMissing.mockResolvedValue(["/gone"]);
+    const { result } = renderHook(() => useRecentFiles());
+
+    await waitFor(() => expect(result.current.files).toEqual(["/b", "/a"]));
+    expect(mockedMissing).toHaveBeenCalledWith(["/a", "/gone", "/b"]);
+    await waitFor(
+      () => expect(mockedSave).toHaveBeenLastCalledWith(["/a", "/b"]),
+      {
+        timeout: 3000,
+      },
+    );
+  });
+
+  it("異常系: 確認に失敗したら, 一覧をそのまま使うこと", async () => {
+    mockedLoad.mockResolvedValue(["/a"]);
+    mockedMissing.mockRejectedValue("failed");
+    const { result } = renderHook(() => useRecentFiles());
+
+    await waitFor(() => expect(mockedMissing).toHaveBeenCalled());
+    expect(result.current.files).toEqual(["/a"]);
+  });
+
+  it("境界: 確認の前にアンマウントしたら, 結果を使わないこと", async () => {
+    mockedLoad.mockResolvedValue(["/a"]);
+    let resolve: (v: string[]) => void = () => {};
+    mockedMissing.mockReturnValue(new Promise((r) => (resolve = r)));
+    const { unmount } = renderHook(() => useRecentFiles());
+    await waitFor(() => expect(mockedMissing).toHaveBeenCalled());
+    unmount();
+    await act(async () => resolve(["/a"]));
 
     expect(mockedSave).not.toHaveBeenCalled();
   });

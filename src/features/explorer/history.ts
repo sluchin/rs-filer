@@ -84,3 +84,20 @@ export function removeHistoryEntries(
     .sort((a, b) => b - a)
     .reduce(removeHistoryEntry, state);
 }
+
+/**
+ * 履歴から, 指定したパスの項目を除いた, 次の履歴を返します. 現在位置の項目は, 除きません.
+ *
+ * @param state - 除く前の履歴.
+ * @param paths - 除くパス.
+ * @returns 除いたあとの履歴. 除く項目が無ければ, 同じ履歴.
+ */
+export function removeHistoryPaths(
+  state: HistoryState,
+  paths: ReadonlySet<string>,
+): HistoryState {
+  const indexes = state.history.flatMap((path, i) =>
+    i !== state.historyIndex && paths.has(path) ? [i] : [],
+  );
+  return indexes.length === 0 ? state : removeHistoryEntries(state, indexes);
+}

@@ -38,29 +38,67 @@ pub fn history_path(config_dir: &Path) -> PathBuf {
     config_dir.join("rsfiler").join(HISTORY_FILE)
 }
 
-/// 履歴から, 今は無いディレクトリを除き, 新しい方から上限の件数までを残します.
+/// 新しい方から, 上限の件数までを残します.
 ///
 /// # Arguments
 ///
-/// * `paths` - 履歴 (古い順).
+/// * `paths` - 一覧 (古い順).
 /// * `limit` - 件数の上限. 0 の場合は 1 として扱う (今のディレクトリの分).
 ///
 /// # Returns
 ///
-/// 残した履歴 (古い順).
-pub fn retain_existing(paths: Vec<String>, limit: usize) -> Vec<String> {
-    let mut kept: Vec<String> = paths
-        .into_iter()
-        .filter(|p| Path::new(p).is_dir())
-        .collect();
+/// 残した一覧 (古い順).
+pub fn keep_latest(mut paths: Vec<String>, limit: usize) -> Vec<String> {
     let limit = limit.max(1);
-    if kept.len() > limit {
-        kept.drain(..kept.len() - limit);
+    if paths.len() > limit {
+        paths.drain(..paths.len() - limit);
     }
-    kept
+    paths
 }
 
-/// 設定ディレクトリから履歴を読み込みます. 今は無いディレクトリは除き, 上限の件数までにします.
+/// パスのうち, 今はディレクトリとして無いものを返します.
+///
+/// # Arguments
+///
+/// * `paths` - 調べるパス.
+///
+/// # Returns
+///
+/// 無いディレクトリのパス (渡した順).
+pub fn missing_directories(paths: &[String]) -> Vec<String> {
+    paths
+        .iter()
+        .filter(|p| !Path::new(p).is_dir())
+        .cloned()
+        .collect()
+}
+
+/// 履歴のディレクトリのうち, 今は無いものを返します.
+///
+/// ネットワークのドライブなどは確かめるのに時間がかかるので, 履歴の読み込みとは別に, 起動したあとで調べます.
+/// 調べる間 (ディスク I/O) は, ブロッキング用のスレッドで実行し, IPC を処理するスレッドを塞ぎません.
+///
+/// # Arguments
+///
+/// * `paths` - 調べるディレクトリの絶対パス.
+///
+/// # Returns
+///
+/// 無いディレクトリのパス (渡した順).
+#[tauri::command]
+#[specta::specta]
+pub async fn find_missing_directories(paths: Vec<String>) -> Result<Vec<String>, String> {
+    let missing = tauri::async_runtime::spawn_blocking(move || missing_directories(&paths))
+        .await
+        .map_err(|e| e.to_string())?;
+    for path in &missing {
+        log::info!("Removing a missing directory from the history: {}", path);
+    }
+    Ok(missing)
+}
+
+/// 設定ディレクトリから履歴を読み込みます. 上限の件数までにします.
+/// 起動を遅くしないため, ディレクトリが今もあるかは確かめません ([`find_missing_directories`] で調べる).
 ///
 /// # Arguments
 ///
@@ -84,8 +122,8 @@ pub fn load_history_from(config_dir: Option<&Path>, limit: usize) -> Result<Pane
     let history: PaneHistory =
         serde_json::from_str(&text).map_err(|e| format!("Invalid {}: {}", path.display(), e))?;
     Ok(PaneHistory {
-        left: retain_existing(history.left, limit),
-        right: retain_existing(history.right, limit),
+        left: keep_latest(history.left, limit),
+        right: keep_latest(history.right, limit),
     })
 }
 
@@ -130,8 +168,7 @@ fn load_history_with_limit(config_dir: Option<&Path>) -> Result<PaneHistory, Str
     })
 }
 
-/// ユーザーの設定から履歴を読み込みます. 今は無いディレクトリは除き, `config.json` の
-/// `history_limit` の件数までにします.
+/// ユーザーの設定から履歴を読み込みます. `config.json` の `history_limit` の件数までにします.
 ///
 /// # Returns
 ///

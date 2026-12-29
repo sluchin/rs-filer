@@ -218,7 +218,7 @@
   - [x] テスト (vitest と cargo test) を足し、`docs/keybindings.md` / `README.md` / `docs/integration_tests.md` (28 章) を更新した
 - [x] **ディレクトリの移動履歴を、再起動しても残す**
   - [x] ペインごとの履歴を、設定ディレクトリの `rsfiler/history.json` に保存する (件数が多くなるので、`config.json` とは別のファイル。整形せずに書く)。履歴に追加したときだけ保存する (戻る・進むでは保存しない)。書き込みは非同期のコマンド (`save_history`) で行い、画面を止めない
-  - [x] 起動のときに読み込み (`load_history`)、今は無いディレクトリ (ファイルに変わったものも) を削除する。開いたディレクトリは、履歴の末尾へ移す
+  - [x] 起動のときに読み込み (`load_history`)、開いたディレクトリは、履歴の末尾へ移す。今は無いディレクトリ (ファイルに変わったものも) は、起動を遅くしないよう、開いたあとで調べて (`find_missing_directories`) 削除する
   - [x] 件数の上限はペインごとに 1000 件。`config.json` の `history_limit` で変えられる (フロントエンドからの `save_config` では上書きしない)。超えたら古い方から捨てる (起動のときと、追加のとき)
   - [x] テスト (vitest と cargo test) を足し、`docs/keybindings.md` / `README.md` / `docs/integration_tests.md` (8-20 から 8-24) を更新した
   - [x] 移動履歴の一覧 (`C-x D r`) は、全ての行を描くと、数万件の履歴では開くのが遅くなるので、ファイル一覧と同じ仮想スクロール (`useVirtualRows`) にした (ほかの一覧も同じ)

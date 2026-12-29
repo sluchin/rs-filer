@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import log from "loglevel";
-import { loadRecentFiles, saveRecentFiles } from "../../../services/tauriApi";
+import {
+  findMissingFiles,
+  loadRecentFiles,
+  saveRecentFiles,
+} from "../../../services/tauriApi";
 import { DEFAULT_RECENT_FILES_LIMIT } from "../../settings/types";
 
 /** 一覧が変わってから, 保存するまでの待ち時間 (ミリ秒). 続けて開いたときに, 何度も書かないため. */
@@ -9,7 +13,8 @@ const SAVE_DELAY_MS = 1000;
 /**
  * 最近開いたファイルの一覧を保持するフック.
  *
- * 起動したときに, 前に保存した一覧 (今は無いファイルは除かれている) を読み込み, 今回開いたファイルの前に並べます.
+ * 起動したときに, 前に保存した一覧を読み込み, 今回開いたファイルの前に並べます. そのあとで,
+ * 今は無いファイルを調べて, 一覧から外します.
  * 一覧が変わったら, 少し待ってから保存します (読み込みが終わるまでは, 保存しません).
  * 件数の上限を超えたら古い方から捨てます. 同じファイルは 1 つだけで, 開き直すと最新の位置へ移ります.
  *
@@ -31,22 +36,34 @@ export function useRecentFiles(limit: number = DEFAULT_RECENT_FILES_LIMIT) {
 
   useEffect(() => {
     let cancelled = false;
-    loadRecentFiles()
-      .then((saved) => {
-        if (cancelled) {
-          return;
-        }
-        setEntries((current) =>
-          [
-            ...(saved ?? []).filter((p) => !current.includes(p)),
-            ...current,
-          ].slice(-limitRef.current),
-        );
-        loaded.current = true;
-      })
-      .catch((e) => {
+    const restore = async (): Promise<void> => {
+      let saved: string[];
+      try {
+        saved = (await loadRecentFiles()) ?? [];
+      } catch (e) {
         log.warn("Failed to load the recent files:", e);
-      });
+        return;
+      }
+      if (cancelled) {
+        return;
+      }
+      setEntries((current) =>
+        [...saved.filter((p) => !current.includes(p)), ...current].slice(
+          -limitRef.current,
+        ),
+      );
+      loaded.current = true;
+      // 今もあるかは, 起動を遅くしないよう, 読み込んだあとで調べる. 無いファイルは, 一覧から外す.
+      try {
+        const missing = new Set(await findMissingFiles(saved));
+        if (!cancelled && missing.size > 0) {
+          setEntries((prev) => prev.filter((p) => !missing.has(p)));
+        }
+      } catch (e) {
+        log.warn("Failed to check the recent files:", e);
+      }
+    };
+    restore();
     return () => {
       cancelled = true;
     };

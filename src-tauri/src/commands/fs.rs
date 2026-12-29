@@ -133,7 +133,12 @@ pub(crate) fn is_hidden(name: &str, _metadata: &fs::Metadata) -> bool {
 /// 成功した場合は [`FileEntry`] のベクトルを包んだ [`Ok`] を返し,
 /// ディレクトリが存在しないかアクセス権限がない場合はエラー文字列を含む [`Err`] を返します.
 fn scan_directory(path: &str) -> Result<Vec<FileEntry>, String> {
-    let entries = fs::read_dir(path).map_err(|e| e.to_string())?;
+    let entries = fs::read_dir(path).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            log::error!("The directory does not exist: {}", path);
+        }
+        e.to_string()
+    })?;
     let mut files = Vec::new();
 
     for entry in entries.flatten() {

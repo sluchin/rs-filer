@@ -83,8 +83,11 @@ export default function HistoryPane({
   /** 絞り込みの文字. 絞り込みの入力欄を出していないときは null. */
   const [filter, setFilter] = useState<string | null>(null);
   const filterInput = useRef<HTMLInputElement | null>(null);
-  /** 削除の印を付けた行の, 履歴上の位置. */
-  const [flagged, setFlagged] = useState<ReadonlySet<number>>(new Set());
+  /**
+   * 削除の印を付けた行のパス (履歴に同じパスは 1 つだけ). 開いている間に, 無いディレクトリが外されて
+   * 位置がずれても, 印を付けた項目を外すように, 位置ではなくパスで持つ.
+   */
+  const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
   const rowsRef = useRef<HTMLUListElement | null>(null);
   /** 表示する行の, 履歴上の位置 (絞り込んでいなければ, 全て). */
   const rows = useMemo(
@@ -158,9 +161,9 @@ export default function HistoryPane({
           setFlagged((prev) => {
             const next = new Set(prev);
             if (e.key === "d") {
-              next.add(at);
+              next.add(history[at]);
             } else {
-              next.delete(at);
+              next.delete(history[at]);
             }
             return next;
           });
@@ -168,8 +171,11 @@ export default function HistoryPane({
         }
       } else if (e.key === "x") {
         e.preventDefault();
-        if (flagged.size > 0) {
-          onRemove?.([...flagged]);
+        const marked = history.flatMap((path, i) =>
+          flagged.has(path) ? [i] : [],
+        );
+        if (marked.length > 0) {
+          onRemove?.(marked);
         }
         setFlagged(new Set());
       } else if (e.key === "/" || (e.ctrlKey && e.key === "s")) {
@@ -253,7 +259,7 @@ export default function HistoryPane({
               <li
                 key={`${i}-${history[i]}`}
                 className="file-row"
-                data-flagged={flagged.has(i)}
+                data-flagged={flagged.has(history[i])}
                 data-cursor={
                   position !== index ? "none" : isActive ? "active" : "inactive"
                 }

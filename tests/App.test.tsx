@@ -383,6 +383,8 @@ function defaultResult(cmd: string): unknown {
     return [];
   if (cmd === "load_keymap") return {};
   if (cmd === "load_history") return { left: [], right: [] };
+  if (cmd === "find_missing_directories" || cmd === "find_missing_files")
+    return [];
   if (cmd === "load_config") {
     return {
       theme: "classic",
@@ -5439,6 +5441,34 @@ describe("App (移動履歴の保存と復元)", () => {
     await user.keyboard("{Escape}{Tab}{Control>}x{/Control}{Shift>}D{/Shift}r");
     expect(paneOf("right").getAllByRole("listitem").map(rowPathText)).toEqual([
       "/mock/other",
+      "/mock/home現在地",
+    ]);
+  });
+
+  it("正常系: 一覧を開いている間に無いディレクトリが外されても, 印を付けた項目を外すこと", async () => {
+    let resolveMissing: (paths: unknown) => void = () => {};
+    mockHome((cmd) =>
+      cmd === "load_history"
+        ? Promise.resolve({
+            left: ["/mock/a", "/mock/old", "/mock/b"],
+            right: [],
+          })
+        : cmd === "find_missing_directories"
+          ? new Promise((resolve) => {
+              resolveMissing = resolve;
+            })
+          : undefined,
+    );
+    const user = await renderLoaded();
+    await user.keyboard("{Control>}x{/Control}{Shift>}D{/Shift}r");
+    // /mock/b (3 行目) に印を付ける.
+    await user.keyboard("jjd");
+
+    await act(async () => resolveMissing(["/mock/old"]));
+    await user.keyboard("x");
+
+    expect(paneOf("left").getAllByRole("listitem").map(rowPathText)).toEqual([
+      "/mock/a",
       "/mock/home現在地",
     ]);
   });

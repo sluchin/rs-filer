@@ -1,8 +1,8 @@
 //! 移動履歴 (`commands::history`) の結合テスト.
 
 use rsfiler::commands::{
-    history_path, load_history_from, retain_existing, save_history_to, PaneHistory,
-    DEFAULT_HISTORY_LIMIT,
+    find_missing_directories, history_path, keep_latest, load_history_from, missing_directories,
+    save_history_to, PaneHistory, DEFAULT_HISTORY_LIMIT,
 };
 use std::fs;
 use std::path::Path;
@@ -34,35 +34,39 @@ fn test_default_history_limit_is_1000() {
 }
 
 #[test]
-fn test_retain_existing_removes_missing_and_files() {
+fn test_missing_directories_returns_missing_and_files() {
     let dir = tempdir().unwrap();
     let dirs = make_dirs(dir.path(), &["a", "b"]);
     let file = dir.path().join("f.txt");
     fs::write(&file, "x").unwrap();
+    let file = file.to_string_lossy().into_owned();
     let missing = dir.path().join("gone").to_string_lossy().into_owned();
+    let paths = vec![
+        dirs[0].clone(),
+        missing.clone(),
+        file.clone(),
+        dirs[1].clone(),
+    ];
 
-    let kept = retain_existing(
-        vec![
-            dirs[0].clone(),
-            missing,
-            file.to_string_lossy().into_owned(),
-            dirs[1].clone(),
-        ],
-        10,
+    assert_eq!(
+        missing_directories(&paths),
+        vec![missing.clone(), file.clone()]
     );
-
-    assert_eq!(kept, dirs);
+    assert_eq!(
+        tauri::async_runtime::block_on(find_missing_directories(paths)).unwrap(),
+        vec![missing, file]
+    );
+    assert!(missing_directories(&dirs).is_empty());
 }
 
 #[test]
-fn test_retain_existing_keeps_the_newest_up_to_the_limit() {
-    let dir = tempdir().unwrap();
-    let dirs = make_dirs(dir.path(), &["a", "b", "c"]);
+fn test_keep_latest_keeps_the_newest_up_to_the_limit() {
+    let dirs: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
 
-    assert_eq!(retain_existing(dirs.clone(), 2), dirs[1..].to_vec());
-    assert_eq!(retain_existing(dirs.clone(), 3), dirs);
+    assert_eq!(keep_latest(dirs.clone(), 2), dirs[1..].to_vec());
+    assert_eq!(keep_latest(dirs.clone(), 3), dirs);
     // 上限が 0 でも, 今のディレクトリの分の 1 件は残す.
-    assert_eq!(retain_existing(dirs.clone(), 0), dirs[2..].to_vec());
+    assert_eq!(keep_latest(dirs.clone(), 0), dirs[2..].to_vec());
 }
 
 #[test]
@@ -84,7 +88,7 @@ fn test_save_and_load_history_round_trip() {
 }
 
 #[test]
-fn test_load_history_from_removes_missing_and_applies_the_limit() {
+fn test_load_history_from_keeps_missing_and_applies_the_limit() {
     let config = tempdir().unwrap();
     let work = tempdir().unwrap();
     let dirs = make_dirs(work.path(), &["a", "b", "c"]);
@@ -98,8 +102,9 @@ fn test_load_history_from_removes_missing_and_applies_the_limit() {
     let loaded = load_history_from(Some(config.path()), 1).unwrap();
     assert_eq!(loaded.left, vec![dirs[2].clone()]);
 
+    // 起動を遅くしないため, 無いディレクトリも残す.
     let loaded = load_history_from(Some(config.path()), 10).unwrap();
-    assert_eq!(loaded.right, vec![dirs[0].clone(), dirs[2].clone()]);
+    assert_eq!(loaded.right, dirs);
 }
 
 #[test]
