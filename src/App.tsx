@@ -92,6 +92,8 @@ if (import.meta.env.DEV) {
  */
 export default function App(): ReactElement {
   const [activePane, setActivePane] = useState<PaneId>("left");
+  // 「≡」のメニューの「更新を確認」を選ぶたびに増やし, 今すぐ調べ直す頼みにする
+  const [updateCheckRequest, setUpdateCheckRequest] = useState(0);
   const pathInputs = useRef<Record<PaneId, HTMLInputElement | null>>({
     left: null,
     right: null,
@@ -732,11 +734,15 @@ export default function App(): ReactElement {
             onNewWindow={() =>
               newWindow().catch((e) => log.error("new window failed", e))
             }
+            onCheckForUpdates={() => setUpdateCheckRequest((n) => n + 1)}
             onAbout={showAbout}
           />
         }
       />
-      <UpdateNotice enabled={settings.config.check_for_updates} />
+      <UpdateNotice
+        enabled={settings.config.check_for_updates}
+        checkRequest={updateCheckRequest}
+      />
       <div className="app-body">
         <DualPaneContainer
           activePane={activePane}

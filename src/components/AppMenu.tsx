@@ -17,12 +17,14 @@ interface AppMenuProps {
   onAbout: () => void;
   /** コピー, 切り取り, 貼り付けを実行する. 無いとき (キー操作を受け付けない間) は, 項目を出さない. */
   onCommand?: (command: Command) => void;
+  /** 「更新を確認」を選んだときのハンドラー. */
+  onCheckForUpdates: () => void;
 }
 
 /**
  * タブ列の右端に置く, 「≡」のボタンと, アプリのメニュー.
  *
- * メニューには, 新しいウィンドウ, 新しいタブ, コピー, 切り取り, 貼り付け, 「〜について」を出す.
+ * メニューには, 新しいウィンドウ, 新しいタブ, コピー, 切り取り, 貼り付け, 更新の確認, 「〜について」を出す.
  * ボタンの下に開く (画面の右端からはみ出さないよう, メニューが位置を直す).
  * 開いているときに, もう一度ボタンを押すと閉じる.
  *
@@ -34,6 +36,7 @@ export default function AppMenu({
   onNewWindow,
   onAbout,
   onCommand,
+  onCheckForUpdates,
 }: AppMenuProps): ReactElement {
   const buttonRef = useRef<HTMLButtonElement>(null);
   // メニューを開いている位置 (ボタンの左下). null なら閉じている.
@@ -77,6 +80,7 @@ export default function AppMenu({
                   onSelect: () => onCommand(command),
                 }))
               : []),
+            { label: t("Check for updates"), onSelect: onCheckForUpdates },
             { label: t("About {name}", { name: APP_NAME }), onSelect: onAbout },
           ]}
           onClose={() => setAnchor(null)}

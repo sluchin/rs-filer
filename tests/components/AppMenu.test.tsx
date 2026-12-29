@@ -8,6 +8,7 @@ const setup = () => {
     onNewTab: vi.fn(),
     onNewWindow: vi.fn(),
     onAbout: vi.fn(),
+    onCheckForUpdates: vi.fn(),
   };
   render(<AppMenu {...handlers} />);
   return handlers;
@@ -25,7 +26,12 @@ describe("AppMenu", () => {
     await user.click(screen.getByRole("button", { name: "メニュー" }));
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["新しいウィンドウ", "新しいタブ", "rsfiler について"]);
+    ).toEqual([
+      "新しいウィンドウ",
+      "新しいタブ",
+      "更新を確認",
+      "rsfiler について",
+    ]);
     expect(screen.getByRole("button", { name: "メニュー" })).toHaveAttribute(
       "aria-expanded",
       "true",
@@ -34,7 +40,7 @@ describe("AppMenu", () => {
 
   it("正常系: 項目を選ぶと, その処理を呼んで, メニューが閉じること", async () => {
     const user = userEvent.setup();
-    const { onNewTab, onNewWindow, onAbout } = setup();
+    const { onNewTab, onNewWindow, onCheckForUpdates, onAbout } = setup();
     const button = screen.getByRole("button", { name: "メニュー" });
     await user.click(button);
     await user.click(screen.getByRole("menuitem", { name: "新しいタブ" }));
@@ -46,6 +52,10 @@ describe("AppMenu", () => {
       screen.getByRole("menuitem", { name: "新しいウィンドウ" }),
     );
     expect(onNewWindow).toHaveBeenCalledOnce();
+
+    await user.click(button);
+    await user.click(screen.getByRole("menuitem", { name: "更新を確認" }));
+    expect(onCheckForUpdates).toHaveBeenCalledOnce();
 
     await user.click(button);
     await user.click(
@@ -84,6 +94,7 @@ describe("AppMenu", () => {
         onNewTab={vi.fn()}
         onNewWindow={vi.fn()}
         onAbout={vi.fn()}
+        onCheckForUpdates={vi.fn()}
         onCommand={onCommand}
       />,
     );
@@ -97,6 +108,7 @@ describe("AppMenu", () => {
       "コピー",
       "切り取り",
       "貼り付け",
+      "更新を確認",
       "rsfiler について",
     ]);
 

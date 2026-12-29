@@ -55,11 +55,18 @@ async function latestTag(): Promise<string> {
  * 知らせるべき, 新しいリリースを調べます.
  *
  * @param current - いまの版.
- * @returns 新しいリリース. 無いときや, 閉じた版のときは `null`.
+ * @param force - 閉じた版も知らせるか (「≡」のメニューの「更新を確認」).
+ * @returns 新しいリリース. 無いときや (`force` でなければ) 閉じた版のときは `null`.
  */
-export async function findUpdate(current: string): Promise<Update | null> {
+export async function findUpdate(
+  current: string,
+  force = false,
+): Promise<Update | null> {
   const tag = await latestTag();
-  if (!isNewer(tag, current) || localStorage.getItem(DISMISSED) === tag) {
+  if (
+    !isNewer(tag, current) ||
+    (!force && localStorage.getItem(DISMISSED) === tag)
+  ) {
     return null;
   }
   return { tag, url: `https://github.com/${REPOSITORY}/releases/tag/${tag}` };

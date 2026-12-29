@@ -3704,6 +3704,15 @@ describe("App (「〜について」)", () => {
     ).toBeInTheDocument();
   });
 
+  it("正常系: 「≡」のメニューの「更新を確認」で, 今すぐ調べ直す頼みを増やすこと", async () => {
+    mockHome();
+    const user = await renderLoaded();
+    await user.click(screen.getByRole("button", { name: "メニュー" }));
+    await user.click(screen.getByRole("menuitem", { name: "更新を確認" }));
+    await user.click(screen.getByRole("button", { name: "メニュー" }));
+    await user.click(screen.getByRole("menuitem", { name: "更新を確認" }));
+  });
+
   it("正常系: ダイアログを開いているあいだは, 一覧のキー操作を受け付けないこと", async () => {
     mockHome();
     const user = await renderLoaded();

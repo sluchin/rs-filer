@@ -65,4 +65,14 @@ describe("findUpdate", () => {
     vi.stubGlobal("fetch", release("v0.8.0", false));
     await expect(findUpdate("0.7.0")).rejects.toThrow("HTTP 403");
   });
+
+  it("force なら, 閉じた版も知らせる", async () => {
+    vi.stubGlobal("fetch", release("v0.8.0"));
+    dismissUpdate("v0.8.0");
+    await expect(findUpdate("0.7.0")).resolves.toBeNull();
+    await expect(findUpdate("0.7.0", true)).resolves.toEqual({
+      tag: "v0.8.0",
+      url: "https://github.com/sluchin/rs-filer/releases/tag/v0.8.0",
+    });
+  });
 });

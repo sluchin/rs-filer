@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import log from "loglevel";
@@ -18,6 +18,8 @@ type Phase = "idle" | "downloading" | "ready" | "failed";
 export interface UpdateNoticeProps {
   /** 新しいリリースを調べるか (設定の `check_for_updates`). */
   enabled: boolean;
+  /** 「≡」のメニューの「更新を確認」を選ぶたびに増える番号 (今すぐ調べる頼み). 増えなければ, 何もしない. */
+  checkRequest?: number;
 }
 
 /**
@@ -28,6 +30,7 @@ export interface UpdateNoticeProps {
  */
 export default function UpdateNotice({
   enabled,
+  checkRequest = 0,
 }: UpdateNoticeProps): ReactElement | null {
   const [update, setUpdate] = useState<Update | null>(null);
   const [installable, setInstallable] = useState(false);
@@ -35,6 +38,9 @@ export default function UpdateNotice({
   const [progress, setProgress] = useState<{ tag: string; phase: Phase }>();
   // 閉じた知らせの版. 調べ直しても, また出さない.
   const [closed, setClosed] = useState<string | null>(null);
+  // 「更新を確認」で調べて, 新しいリリースが無かったか (一時的に知らせる)
+  const [upToDate, setUpToDate] = useState(false);
+  const requested = useRef(checkRequest);
 
   useEffect(() => {
     if (!enabled) return;
@@ -46,15 +52,44 @@ export default function UpdateNotice({
         .catch((e) => log.debug("update check failed", e));
     };
     check();
-    canInstallUpdate()
-      .then(setInstallable)
-      .catch((e) => log.debug("bundle type failed", e));
     // 起動したままでも, 後から公開された版を知らせる
     const timer = setInterval(check, CHECK_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [enabled]);
 
-  if (!enabled || update === null || update.tag === closed) return null;
+  useEffect(() => {
+    canInstallUpdate()
+      .then(setInstallable)
+      .catch((e) => log.debug("bundle type failed", e));
+  }, []);
+
+  // 止めていても, 間隔も, 閉じた版かどうかも無視して, 今すぐ調べ直す
+  useEffect(() => {
+    if (checkRequest === requested.current) return;
+    requested.current = checkRequest;
+    setUpToDate(false);
+    getVersion()
+      .then((version) => findUpdate(version, true))
+      .then((found) => {
+        setUpdate(found);
+        if (found) setClosed(null);
+        setUpToDate(found === null);
+      })
+      .catch((e) => log.debug("update check failed", e));
+  }, [checkRequest]);
+
+  if (update === null || update.tag === closed) {
+    // 「更新を確認」で調べて, 新しいリリースが無かったときだけ, 一時的に知らせる
+    if (!upToDate) return null;
+    return (
+      <div role="status" className="update-notice">
+        <span>{t("No updates found")}</span>
+        <button type="button" onClick={() => setUpToDate(false)}>
+          {t("Close")}
+        </button>
+      </div>
+    );
+  }
   const { tag } = update;
   const phase = progress?.tag === tag ? progress.phase : "idle";
 

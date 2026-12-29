@@ -17,6 +17,8 @@ const JA: Catalog = {
   Update: "更新する",
   "Downloading...": "ダウンロード中...",
   "Open the release page": "リリースページを開く",
+  "Check for updates": "更新を確認",
+  "No updates found": "新しい版はありません",
   "No such file or directory": "ファイルかディレクトリがありません",
   "Permission denied": "権限がありません",
   "File exists": "すでにあります",
