@@ -129,6 +129,8 @@ jobs:
 
   deploy-docs:
     needs: check  # checkが成功した後に実行
+    # 公開は main への push だけ. GitHub Pages 側が main 以外からのデプロイを拒むため, PR では必ず失敗する.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     # GitHub Pagesへデプロイするために必要な権限
     permissions:
