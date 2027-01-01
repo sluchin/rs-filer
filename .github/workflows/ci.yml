@@ -57,6 +57,17 @@ jobs:
       - name: Check
         run: npm run check
 
+  # 依存の脆弱性, ライセンス, 出所を調べる (設定は src-tauri/deny.toml).
+  deny:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: src-tauri/Cargo.toml
+
   # カバレッジ. フロントエンド (vitest) もバックエンド (cargo tarpaulin) も, 100% を下回ったら失敗する.
   # check と並べて実行する.
   coverage:
